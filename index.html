@@ -813,14 +813,38 @@ function mkTex(gl,w,h,data,fmt){const t=gl.createTexture();gl.bindTexture(gl.TEX
 function mkFb(gl,t){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw 'fb';return f}
 function enFree(){const gl=GLS.gl;if(!gl)return;if(EN.tex){for(const k in EN.tex){gl.deleteTexture(EN.tex[k].t);gl.deleteFramebuffer(EN.tex[k].f)}}EN.tex=null;EN.size='';
   for(let i=0;i<2;i++){if(EN.out[i]){gl.deleteTexture(EN.out[i]);gl.deleteFramebuffer(EN.ofb[i])}EN.out[i]=null;EN.ofb[i]=null;EN.osz[i]=''}EN.disp=null;EN.sig='';EN.cur=null;EN.tok++}
-function glFree(){GLS.mode='';const gl=GLS.gl;if(!gl)return;enFree();if(TONE.tex)gl.deleteTexture(TONE.tex);TONE.tex=null;TONE.key=null;if(MZ.tex)gl.deleteTexture(MZ.tex);MZ.tex=null;MZ.texId=0;if(GLS.base)gl.deleteTexture(GLS.base);if(AI.tex)gl.deleteTexture(AI.tex);AI.tex=null;AI.reg=null;GLS.base=null;GLS.key=null;GLS.mip=false}
+function glFree(){GLS.mode='';const gl=GLS.gl;if(!gl)return;enFree();TONE.tex=null;TONE.key=null;if(MZ.tex)gl.deleteTexture(MZ.tex);MZ.tex=null;MZ.texId=0;
+  for(const e of TEXC.values()){gl.deleteTexture(e.tex);if(e.tone)gl.deleteTexture(e.tone.tex)}TEXC.clear();TEXP.clear();GLS.cur=null;if(AI.tex)gl.deleteTexture(AI.tex);AI.tex=null;AI.reg=null;GLS.base=null;GLS.key=null;GLS.mip=false}
+/* photos kept on the graphics card: the one on screen plus neighbours made ready in advance (gpuPrefetch), so turning to the
+   next photo does not wait for decoding, uploading and the shadow base layer. Least recently used ones go first. */
+const TEXC=new Map(),TEXP=new Map(),TEXMAX=40e6;
+function texAdd(key,bmp,im){const gl=GLS.gl,e={tex:mkTex(gl,bmp.width,bmp.height,bmp),w:im.naturalWidth,h:im.naturalHeight,mip:false,tone:null,px:bmp.width*bmp.height};bmp.close();TEXC.set(key,e);return e}
+function texMip(e){const gl=GLS.gl;gl.bindTexture(gl.TEXTURE_2D,e.tex);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);e.mip=true}
+function texEvict(){const gl=GLS.gl;let tot=0;for(const e of TEXC.values())tot+=e.px;
+  for(const [k,e] of [...TEXC]){if(tot<=TEXMAX||TEXC.size<=1)break;if(k===GLS.key)continue;gl.deleteTexture(e.tex);if(e.tone)gl.deleteTexture(e.tone.tex);TEXC.delete(k);tot-=e.px}}
 async function ensureTex(t){
   const gl=GLS.gl||glSetup();if(!gl||gl.isContextLost())throw 'gl';
   const key=S.im.src;if(GLS.key===key)return true;
   if(Math.max(S.w,S.h)>GLS.max)throw 'big';
-  const bmp=await createImageBitmap(S.im);if(t!==GLS.tok){bmp.close();return false}
-  if(GLS.base)gl.deleteTexture(GLS.base);if(AI.tex)gl.deleteTexture(AI.tex);AI.tex=null;AI.reg=null;EN.disp=null;EN.sig='';EN.tok++;
-  GLS.base=mkTex(gl,bmp.width,bmp.height,bmp);bmp.close();GLS.key=key;GLS.w=S.w;GLS.h=S.h;GLS.mip=false;return true;
+  let e=TEXC.get(key);
+  if(!e&&TEXP.has(key)){await TEXP.get(key);e=TEXC.get(key)}
+  if(!e){const im=S.im,bmp=await createImageBitmap(im);if(!GLS.gl||gl!==GLS.gl){bmp.close();return false}e=TEXC.get(key)||texAdd(key,bmp,im)}
+  if(t!==GLS.tok)return false;
+  TEXC.delete(key);TEXC.set(key,e);
+  if(AI.tex)gl.deleteTexture(AI.tex);AI.tex=null;AI.reg=null;EN.disp=null;EN.sig='';EN.tok++;
+  GLS.base=e.tex;GLS.cur=e;GLS.key=key;GLS.w=S.w;GLS.h=S.h;GLS.mip=e.mip;TONE.tex=null;TONE.key=null;texEvict();return true;
+}
+/* get the next photos (in the direction you are going) ready on the graphics card while you look at this one */
+async function gpuPrefetch(order){
+  const gl=GLS.gl;if(!gl||GLS.mode!=='view'||!S.im)return;const tok=vtok;
+  for(const j of order){
+    if(tok!==vtok||gl!==GLS.gl)return;const p=vcache.get(j);if(!p)continue;const im=await p;if(tok!==vtok||!im.naturalWidth)continue;
+    const key=im.src;if(TEXC.has(key)||TEXP.has(key)||Math.max(im.naturalWidth,im.naturalHeight)>GLS.max)continue;
+    const job=(async()=>{const bmp=await createImageBitmap(im);if(gl!==GLS.gl){bmp.close();return}const e=texAdd(key,bmp,im);
+      const B=vbox();if(Math.max(e.w/B.w,e.h/B.h)*dpr()>1.05)texMip(e);   /* shown smaller than full size: the mip levels are needed */
+      if(toneOn())e.tone=toneCalc(im,e.w,e.h);texEvict()})().catch(err=>console.warn(err)).finally(()=>TEXP.delete(key));
+    TEXP.set(key,job);await job;await new Promise(r=>setTimeout(r,30));   /* one at a time, leave the screen room to breathe */
+  }
 }
 function wantMode(){const kd=S.s*dpr();if(enhOn())return 'view';if(kd>1.001&&VIEW.smooth)return 'view';return ''}
 
@@ -829,10 +853,9 @@ function wantMode(){const kd=S.s*dpr();if(enhOn())return 'view';if(kd>1.001&&VIE
    base is the smooth local average, across a real edge a~1 and the base follows the edge, so lifting the base brightens dark
    areas without grey halos around bright objects */
 const TONE={key:null,tex:null};
-function toneBase(){
-  const gl=GLS.gl;if(!gl||!S.im||S.im.src!==GLS.key)return false;if(TONE.key===GLS.key&&TONE.tex)return true;
-  const W=GLS.w,H=GLS.h,r=Math.max(4,Math.floor(.02*Math.hypot(W,H))),s=Math.max(1,Math.floor(r/4)),lw=Math.ceil(W/s),lh=Math.ceil(H/s),rl=Math.max(1,Math.floor(r/s)),N=lw*lh;
-  const c=document.createElement('canvas');c.width=lw;c.height=lh;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(S.im,0,0,lw,lh);
+function toneCalc(im,W,H){
+  const gl=GLS.gl,r=Math.max(4,Math.floor(.02*Math.hypot(W,H))),s=Math.max(1,Math.floor(r/4)),lw=Math.ceil(W/s),lh=Math.ceil(H/s),rl=Math.max(1,Math.floor(r/s)),N=lw*lh;
+  const c=document.createElement('canvas');c.width=lw;c.height=lh;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(im,0,0,lw,lh);
   const d=g.getImageData(0,0,lw,lh).data;c.width=c.height=1;
   const box=a=>{const t=new Float32Array(N),o=new Float32Array(N),n=2*rl+1;
     for(let y=0;y<lh;y++){const R=y*lw;for(let x=0;x<lw;x++){let v=0;for(let k=-rl;k<=rl;k++)v+=a[R+Math.min(lw-1,Math.max(0,x+k))];t[R+x]=v/n}}
@@ -840,9 +863,12 @@ function toneBase(){
   const l=new Float32Array(N),l2=new Float32Array(N);for(let i=0;i<N;i++){const v=Math.log2((d[i*4]*.2126+d[i*4+1]*.7152+d[i*4+2]*.0722)/255+1/256);l[i]=v;l2[i]=v*v}
   const m=box(l),mm=box(l2),A=new Float32Array(N),B=new Float32Array(N);for(let i=0;i<N;i++){const v=Math.max(0,mm[i]-m[i]*m[i]);A[i]=v/(v+.3);B[i]=m[i]-A[i]*m[i]}
   const A2=box(A),B2=box(B),T=new Float32Array(N*4);for(let i=0;i<N;i++){T[i*4]=A2[i];T[i*4+1]=B2[i];T[i*4+3]=1}
-  if(TONE.tex)gl.deleteTexture(TONE.tex);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
   for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,lw,lh,0,gl.RGBA,gl.FLOAT,T);TONE.tex=t;TONE.key=GLS.key;TONE.lw=lw;TONE.lh=lh;TONE.A=A2;TONE.B=B2;return true}
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,lw,lh,0,gl.RGBA,gl.FLOAT,T);return {tex:t,lw,lh,A:A2,B:B2}}
+function toneBase(){
+  const gl=GLS.gl,e=GLS.cur;if(!gl||!e||!S.im||S.im.src!==GLS.key)return false;if(TONE.key===GLS.key&&TONE.tex)return true;
+  if(!e.tone)e.tone=toneCalc(S.im,GLS.w,GLS.h);Object.assign(TONE,e.tone,{key:GLS.key});return true}
 /* ---- the work region: what is on screen plus a margin, at screen resolution (never finer than the photo) ---- */
 /* enSigIn: what the slow part (picking up the region, blur restoration) depends on; enSig adds the quick last step */
 function enSigIn(){const m=mzCur(),b=dbOn()?dbCur():null;return [GLS.key,adj.dm,adj.ds,adj.da,adj.dn,adj.dz,GLS.fl,m?m.id:0,adj.sh>0?1:0,b?b.ox+','+b.oy+','+b.B.toFixed(2):0].join('|')}
@@ -877,7 +903,7 @@ function enStart(R,sig){
     const sz=R.pw+'x'+R.ph;
     if(EN.size!==sz){if(EN.tex)for(const k in EN.tex){gl.deleteTexture(EN.tex[k].t);gl.deleteFramebuffer(EN.tex[k].f)}
       EN.tex={};for(const k of ['Y','X0','X1','R','T']){const tx=mkTex(gl,R.pw,R.ph,null,'f');EN.tex[k]={t:tx,f:mkFb(gl,tx)}}EN.size=sz}
-    if(R.q<1&&!GLS.mip){gl.bindTexture(gl.TEXTURE_2D,GLS.base);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);GLS.mip=true}
+    if(R.q<1&&!GLS.mip){texMip(GLS.cur);GLS.mip=true}
     const p=GLS.ext;gl.useProgram(p);gl.viewport(0,0,R.pw,R.ph);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,GLS.base);
     const mzr=mzCur();if(mzr&&MZ.texId!==mzr.id){if(MZ.tex)gl.deleteTexture(MZ.tex);MZ.tex=mkTex(gl,mzr.gw,mzr.gh,mzr.G);MZ.texId=mzr.id}
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mzr?MZ.tex:GLS.dummy);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,GLS.base);
@@ -953,13 +979,13 @@ function refresh(){cancelAnimationFrame(GLS.raf);GLS.raf=requestAnimationFrame(a
   const m=(comparing||!S.im||viewer.hidden||GLS.failed||GLS.bigKey===S.im.src)?'':wantMode();
   if(!m){GLS.mode='';return showSharp(false)}
   const t=++GLS.tok;
-  try{if(!await ensureTex(t)||t!==GLS.tok)return;GLS.mode=m;
+  try{if(!await ensureTex(t)||t!==GLS.tok)return;GLS.mode=m;clearTimeout(GLS.pf);GLS.pf=setTimeout(()=>{if(GLS.mode==='view'&&S.i>=0)gpuPrefetch(ahead(S.i).slice(0,2))},400);
     if(enhOn()){enCheck(true);if(EN.disp&&EN.disp.sig===enSig()){viewPaint();showSharp(true)}}   /* else the picture switches over when the first result is ready */
     else{viewPaint();showSharp(true)}aiMaybe()}
   catch(e){showSharp(false);GLS.mode='';if(e==='big'){GLS.bigKey=S.im.src;toast('รูปนี้ใหญ่เกินกว่าการ์ดจอจะประมวลผลได้ จึงแสดงแบบปกติ')}else{GLS.failed=true;console.warn(e);toast('เบราว์เซอร์นี้ใช้การประมวลผลด้วยการ์ดจอไม่ได้ จึงแสดงแบบปกติ')}}
 })}
 function sharpen(){refresh()}
-cv.addEventListener('webglcontextlost',e=>{e.preventDefault();MZ.tex=null;MZ.texId=0;TONE.tex=null;TONE.key=null;GLS.gl=null;GLS.key=null;GLS.base=null;GLS.mode='';AI.tex=null;EN.tex=null;EN.size='';EN.out=[null,null];EN.osz=['',''];EN.disp=null;EN.cur=null;EN.tok++;showSharp(false)});
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();MZ.tex=null;MZ.texId=0;TONE.tex=null;TONE.key=null;TEXC.clear();TEXP.clear();GLS.cur=null;GLS.gl=null;GLS.key=null;GLS.base=null;GLS.mode='';AI.tex=null;EN.tex=null;EN.size='';EN.out=[null,null];EN.osz=['',''];EN.disp=null;EN.cur=null;EN.tok++;showSharp(false)});
 cv.addEventListener('webglcontextrestored',()=>{GLS.gl=null;refresh()});
 
 /* ---------- mosaic smoothing ----------
@@ -1175,17 +1201,21 @@ function fit(){S.fit=true;S.s=fitScale();const B=vbox();S.tx=(B.w-S.s*S.w)/2;S.t
 function zoomAt(ns,px,py){if(!S.w)return;ns=Math.max(.02,Math.min(ZMAX(),ns));if(px==null){const B=vbox();px=B.w/2;py=B.y+B.h/2}S.tx=px-(px-S.tx)*ns/S.s;S.ty=py-(py-S.ty)*ns/S.s;S.s=ns;S.fit=false;draw()}
 const stageRO=new ResizeObserver(()=>{if(viewer.hidden)return;vbox();if(S.fit&&S.w)fit()});stageRO.observe(stage);stageRO.observe($('vbar'));stageRO.observe($('strip'));
 
-const vcache=new Map();let vtok=0;
+/* photos decoded ahead: three in the direction you are going and one behind (the strip, slideshow and arrow keys all go
+   through show(), so they all benefit) */
+const vcache=new Map();let vtok=0,vdir=1;
 function preload(i){const n=G.items.length;if(!n)return;i=(i+n)%n;if(vcache.has(i))return;const im=new Image();im.decoding='async';im.src=src.img(G.items[i]);
   vcache.set(i,(im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>im));
-  if(vcache.size>7)for(const k of [...vcache.keys()]){const dd=Math.min(Math.abs(k-S.i),n-Math.abs(k-S.i));if(dd>2)vcache.delete(k)}}
+  if(vcache.size>9)for(const k of [...vcache.keys()]){const dd=Math.min(Math.abs(k-S.i),n-Math.abs(k-S.i));if(dd>3)vcache.delete(k)}}
+const ahead=i=>{const n=G.items.length;return [i+vdir,i+2*vdir,i-vdir,i+3*vdir].map(j=>((j%n)+n)%n).filter((j,k,a)=>j!==i&&a.indexOf(j)===k)};
 async function show(i){
   const n=G.items.length;if(!n)return;i=(i+n)%n;const t=++vtok;const it=G.items[i];
+  if(S.i>=0&&i!==S.i&&!viewer.hidden){const d=(i-S.i+n)%n;vdir=d<=n/2?1:-1}
   if(!$('keep').checked){saveAdj();adj={...DEF,...(perImg.get(it.path)||{})};syncSliders()}
   S.i=i;$('vName').textContent=it.name;$('vCount').textContent=$('hCount').textContent=`${i+1} / ${n}`;
   document.querySelectorAll('#strip .t.cur').forEach(e=>e.classList.remove('cur'));
   const th=$('strip').children[i];if(th){th.classList.add('cur');th.scrollIntoView({block:'nearest',inline:'center'})}
-  preload(i);const im=await vcache.get(i);if(t!==vtok)return;
+  preload(i);for(const j of ahead(i))preload(j);const im=await vcache.get(i);if(t!==vtok)return;
   const ok=im.naturalWidth>0;$('verr').hidden=ok;showSharp(false);
   S.rot=0;S.flip=1;S.w=ok?im.naturalWidth:0;S.h=ok?im.naturalHeight:0;S.im=ok?im:null;S.jpg=/\.(jpe?g|jfif|jpe)$/i.test(it.name);AI.tok++;AI.reg=null;AI.key=null;EN.tok++;EN.disp=null;EN.cur=null;EN.sig='';GLS.mode='';aiStatus('');
   if(ok){img.src=im.src;img.hidden=false;fit()}else{img.hidden=true;img.removeAttribute('src')}
@@ -1193,7 +1223,6 @@ async function show(i){
   sharpen();
   const dt=it.mtime?new Date(it.mtime*1000).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'';
   $('info').textContent=[it.name,ok?`${S.w}×${S.h}`:'',it.size?size(it.size):'',dt,src.sample?'รูปตัวอย่าง':''].filter(Boolean).join('  ·  ');
-  preload(i+1);preload(i-1);preload(i+2);
 }
 function openViewer(i){
   vcache.clear();viewer.hidden=false;document.body.classList.add('viewing');document.querySelector('.app').inert=true;try{getSelection().removeAllRanges()}catch(_){}
