@@ -1,0 +1,1386 @@
+<title>แกลเลอรี่รูปภาพ</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, quiet so the photos lead
+   IDEA a file explorer crossed with a lightbox: address bar on top, contact sheet of thumbnails, darkroom viewer on click
+   PICTURE the contact sheet itself, then the photo filling the stage
+   COLOUR graphite ground, soft white ink, one sky-blue accent for active state
+   TYPE IBM Plex Sans Thai throughout
+   LAYOUT laptop: address bar, sidebar of places + grid; phone: address bar, grid, sidebar as drawer */
+:root{color-scheme:dark;--bg:#141414;--bar:#1c1c1d;--panel:#18181a;--tile:#232325;--line:#2e2e31;--ink:#ececec;--mute:#9a9a9f;--acc:#6cb6ff;--accInk:#0b1a2a;--ts:180px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans Thai","Leelawadee UI",system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.bar{display:flex;align-items:center;gap:6px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));background:var(--bar);border-bottom:1px solid var(--line)}
+.bar h1{font-size:16px;font-weight:600;margin:0 8px 0 4px;white-space:nowrap}
+.grp{display:flex;gap:2px;align-items:center}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px;flex:none}
+.btn{height:36px;min-width:36px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;flex:none}
+.btn:hover{background:#2a2a2d}
+.btn:active{background:#333337}
+.btn:disabled{opacity:.35;cursor:default;background:transparent}
+.btn:focus-visible,.t:focus-visible,.it button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn.on{background:var(--acc);color:var(--accInk)}
+.btn.pri{background:var(--acc);color:var(--accInk);font-weight:600}
+.btn.pri:hover{filter:brightness(1.08)}
+#pin.on svg{fill:#ffd166;stroke:#ffd166}
+#pin.on{background:transparent}
+.pathf{flex:1;display:flex;align-items:center;gap:4px;background:#121213;border:1px solid var(--line);border-radius:8px;padding:0 2px 0 10px;height:38px}
+.pathf:focus-within{border-color:var(--acc)}
+.pathf input{flex:1;background:transparent;border:0;outline:0;font-size:15px;height:100%}
+.pathf input::placeholder{color:#6f6f74}
+.body{display:grid;grid-template-columns:240px 1fr;min-height:0}
+.side{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:12px 8px 24px}
+.side h3{font-size:13px;font-weight:500;color:var(--mute);margin:14px 10px 4px}
+.side h3:first-child{margin-top:2px}
+.it{display:flex;align-items:center;border-radius:8px}
+.it:hover{background:#242427}
+.it.cur{background:#26313d}
+.it .go{flex:1;display:flex;gap:10px;align-items:center;height:36px;padding:0 10px;border:0;background:transparent;cursor:pointer;text-align:left;border-radius:8px}
+.it .go span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .go svg{color:var(--mute)}
+.it .x{width:30px;height:30px;border:0;border-radius:6px;background:transparent;color:var(--mute);cursor:pointer;opacity:0}
+.it:hover .x,.it .x:focus-visible{opacity:1}
+.it .x:hover{background:#333337;color:var(--ink)}
+.empty-s{font-size:13px;color:#6f6f74;padding:2px 10px}
+.hint{font-size:13px;color:var(--mute);margin:16px 10px 0;line-height:1.55}
+.hint b{color:var(--ink);font-weight:500}
+.upd{margin:18px 10px 0;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:8px;font-size:13px;color:var(--mute)}
+.upd b{color:var(--ink);font-weight:500}.upd .btn{height:32px;font-size:13px;justify-self:start}.upd #updCheck{border-color:var(--line)}.upd .chk{font-size:13px}
+.main{display:grid;grid-template-rows:auto 1fr;min-height:0;position:relative}
+.tools{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.crumbs{display:flex;align-items:center;gap:2px;flex:1 1 300px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.crumbs>*{flex:none}
+.crumbs button{border:0;background:transparent;padding:4px 6px;border-radius:6px;cursor:pointer;color:var(--mute)}
+.crumbs button:hover{background:#2a2a2d;color:var(--ink)}
+.crumbs b{font-weight:600;padding:4px 6px;font-size:17px}
+.crumbs i{color:#55555a;font-style:normal}
+.count{color:var(--mute);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.field{height:34px;border:1px solid var(--line);border-radius:8px;background:#121213;padding:0 10px;font-size:14px}
+.field:focus{outline:0;border-color:var(--acc)}
+#q{width:170px}
+#ts{width:110px;accent-color:var(--acc)}
+.busy{position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--acc),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:busy 1s linear infinite;z-index:2}
+@keyframes busy{from{background-position:-40% 0}to{background-position:140% 0}}
+.scroll{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:12px 16px 24px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--ts),1fr));gap:8px}
+.sh{grid-column:1/-1;font-size:14px;font-weight:500;color:var(--mute);margin:10px 2px 2px}
+.sh:first-child{margin-top:0}
+.sh span{color:#6f6f74;margin-left:4px}
+.t{aspect-ratio:1;position:relative;border-radius:8px;overflow:hidden;background:var(--tile);border:0;padding:0;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto var(--ts)}
+.t img{-webkit-user-drag:none;user-select:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s}
+.t img.ok{opacity:1}
+.t:hover img{filter:brightness(1.08)}
+.t .nm{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;font-size:12.5px;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.75));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .15s}
+.t:hover .nm,.t:focus-visible .nm,.t.f .nm{opacity:1}
+.t.f{aspect-ratio:4/3;align-self:start}
+.t.f img.ok{opacity:.55}
+.t.f .fi{position:absolute;left:10px;top:10px;width:34px;height:34px;border-radius:8px;background:rgba(0,0,0,.45);display:grid;place-items:center}
+.t.f .fi svg{width:20px;height:20px;stroke:#cfe6ff}
+.t.f .nm{font-size:14px;font-weight:500;padding-top:28px}
+.t.noimg::after{content:"ไม่รองรับไฟล์นี้";position:absolute;inset:0;display:grid;place-items:center;color:#6f6f74;font-size:12px}
+.t.f.noimg::after{content:none}
+.msg{display:grid;place-items:center;text-align:center;color:var(--mute);padding:64px 16px;gap:6px}
+.msg b{color:var(--ink);font-size:18px;font-weight:600}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:5}
+.toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:8px 14px;border-radius:8px;background:rgba(20,20,20,.92);border:1px solid var(--line);font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:calc(100% - 32px)}
+.toast.show{opacity:1}
+.drop{position:fixed;inset:0;border:3px dashed var(--acc);background:rgba(108,182,255,.08);z-index:40;pointer-events:none;display:grid;place-items:center;font-size:20px;font-weight:600}
+/* viewer */
+.viewer{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-rows:auto 1fr auto;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.vname{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.zoomv,.vcount{min-width:52px;text-align:center;font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;white-space:nowrap}
+.vmain{display:grid;grid-template-columns:1fr auto;min-height:0}
+.stage{position:relative;overflow:hidden;touch-action:none;overscroll-behavior:none;cursor:grab;background:#0e0e0e}
+.stage.drag{cursor:grabbing}
+#img{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;user-select:none;-webkit-user-drag:none;max-width:none}
+#cv{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;max-width:none;pointer-events:none}
+#img.px,#cv.px{image-rendering:pixelated}
+.viewer.imm{grid-template-rows:1fr}
+.viewer.imm>.bar,.viewer.imm>.strip{display:none}
+.viewer.imm .stage{background:#000}
+.viewer.imm .info,.viewer.imm .nav{opacity:0;transition:opacity .25s}
+.viewer.imm.show .info,.viewer.imm.show .nav{opacity:1}
+.viewer.imm .info{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto}
+.viewer.imm.idle .stage{cursor:none}
+.viewer.imm .adj{position:absolute;right:12px;top:12px;width:300px;max-height:calc(100% - 92px);border:1px solid var(--line);border-radius:12px;background:rgba(24,24,26,.93);z-index:3}
+.hud{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:none;gap:2px;align-items:center;padding:4px;border-radius:12px;background:rgba(20,20,20,.88);border:1px solid var(--line);z-index:4;opacity:0;transition:opacity .25s;pointer-events:none;max-width:calc(100% - 16px)}
+.viewer.imm .hud{display:flex}
+.viewer.imm.show .hud{opacity:1;pointer-events:auto}
+.help{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:rgba(0,0,0,.6);padding:16px}
+.help .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 24px;width:min(560px,100%);max-height:100%;overflow:auto;display:grid;gap:14px}
+.help h2{margin:0;font-size:18px}
+.help .keys{font-size:14px;gap:8px 16px}
+.help p{margin:0;color:var(--mute);font-size:13px}
+.note{font-size:12.5px;color:var(--mute);margin-top:-2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:3px}
+.seg .btn{height:32px;font-size:13px}.seg3{grid-template-columns:1fr 1.3fr 1.1fr}.adj .auto{height:34px;font-size:13px;border:1px solid var(--line);width:100%}
+.adj h3.sub{margin:6px 0 -2px;font-size:14px;font-weight:600}.adj[data-mode="0"] .dmo,.adj:not([data-mode="2"]) .dm2,.adj[data-mz="0"] .mzo{display:none}
+.aist{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--tb,56px) + 10px);padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;pointer-events:none;white-space:nowrap;z-index:2}
+.viewer.imm .aist{top:12px}
+.binds{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.binds h3{margin:0;font-size:15px}
+.bind{display:grid;grid-template-columns:7em 1fr auto auto;gap:6px;align-items:center;font-size:14px}
+.bind b{font-weight:500;color:var(--ink);background:#121213;border:1px solid var(--line);border-radius:8px;padding:6px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bind b.wait{border-color:var(--acc);color:var(--acc)}
+.bind .btn{border-color:var(--line);height:34px}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:72px;border:0;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;cursor:pointer;opacity:0;transition:opacity .15s}
+.stage:hover .nav,.nav:focus-visible{opacity:1}
+.nav:hover{background:rgba(0,0,0,.7)}
+.nav svg{width:26px;height:26px;stroke-width:2.2}
+#prev{left:12px}#next{right:12px}
+.info{position:absolute;left:12px;bottom:12px;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.55);color:#ddd;font-size:13px;pointer-events:none;max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.verr{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.adj{width:280px;background:var(--panel);border-left:1px solid var(--line);padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
+.adj h2{font-size:15px;margin:0;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.row{display:grid;gap:6px}
+.row label{display:flex;justify-content:space-between;font-size:14px}
+.row output{color:var(--mute);font-variant-numeric:tabular-nums}
+input[type=range].r{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer}
+.r::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--acc) var(--p,50%),#3a3a3e var(--p,50%))}
+.r::-moz-range-track{height:4px;border-radius:2px;background:#3a3a3e}
+.r::-moz-range-progress{height:4px;border-radius:2px;background:var(--acc)}
+.r::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 3px rgba(0,0,0,.3)}
+.r::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:0}
+.r:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--acc)}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.presets .btn{border-color:var(--line);font-size:13px;padding:0 4px}
+.presets .fav{color:var(--acc);font-weight:600}.presets.mine{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mp{display:flex;min-width:0}.mp .btn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-top-right-radius:0;border-bottom-right-radius:0}
+.mp .x{flex:none;width:30px;padding:0;border-left:0;border-top-left-radius:0;border-bottom-left-radius:0;border-top-right-radius:8px;border-bottom-right-radius:8px;color:var(--mute);white-space:nowrap;overflow:visible;text-overflow:clip}
+.mp .x.sure{width:44px;color:#fff;background:#b3261e!important}
+.mysave{display:flex;gap:6px}.mysave[hidden]{display:none}.mysave input{flex:1;min-width:0;height:34px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);padding:0 10px;font:inherit;font-size:14px}.mysave .btn{height:34px;padding:0 12px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);text-align:left}.chk input{flex:none}.row label.chk{justify-content:flex-start;margin-top:4px}
+.keys{font-size:13px;color:var(--mute);display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+kbd{font:12px ui-monospace,monospace;background:#2a2a2d;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--ink);white-space:nowrap}
+.strip{display:flex;gap:6px;padding:8px 16px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));background:var(--bar);border-top:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
+.strip .t{flex:0 0 auto;width:88px;height:62px;aspect-ratio:auto;border:2px solid transparent;border-radius:6px;content-visibility:visible}
+.strip .t.cur{border-color:var(--acc)}
+.only-s{display:none}
+.viewer{display:block;--ui:.3;--tb:56px;--sb:80px}
+.vmain{position:absolute;inset:0;display:block}
+.stage{position:absolute;inset:0}
+.viewer>.bar{position:absolute;left:0;right:0;top:0;z-index:2;background:rgba(14,14,16,var(--ui));border-bottom:1px solid rgba(255,255,255,.07);pointer-events:none;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+.viewer>.bar .btn,.viewer>.bar .vname{pointer-events:auto}
+.viewer>.bar,.viewer .strip,.viewer .adj,.viewer .hud{text-shadow:0 1px 2px rgba(0,0,0,.9)}
+.viewer>.bar svg,.viewer .hud svg{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.85))}
+.viewer>.bar .btn:hover,.viewer .hud .btn:hover,.viewer .adj .btn:hover{background:rgba(255,255,255,.12)}
+.viewer .btn.on,.viewer .btn.pri{text-shadow:none}
+.viewer>.bar .btn.on:hover,.viewer .hud .btn.on:hover{background:var(--acc)}
+.viewer .btn.on svg{filter:none}
+.viewer .strip{position:absolute;left:0;right:0;bottom:0;z-index:2;background:rgba(14,14,16,var(--ui));border-top:1px solid rgba(255,255,255,.07)}
+.viewer .adj{position:absolute;z-index:3;right:12px;top:calc(var(--tb) + 10px);bottom:calc(var(--sb) + 10px);width:290px;max-height:none;background:rgba(18,18,20,var(--ui));border:1px solid rgba(255,255,255,.1);border-radius:12px}
+.viewer .adj .presets .btn,.viewer .adj #reset,.viewer .adj #helpBtn{border-color:rgba(255,255,255,.18)!important;background:rgba(0,0,0,.18)}
+.viewer .adj .r::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--acc) var(--p,50%),rgba(255,255,255,.28) var(--p,50%))}
+.viewer .adj .row output,.viewer .adj .chk,.viewer .adj .note{color:#d2d2d6}
+.viewer .info{bottom:calc(var(--sb) + 10px);background:rgba(0,0,0,calc(var(--ui) + .15))}
+.viewer .hud{background:rgba(20,20,20,var(--ui));border-color:rgba(255,255,255,.12)}
+.viewer.imm .adj{top:12px;bottom:76px;max-height:none;background:rgba(18,18,20,var(--ui))}
+.viewer.imm .info{bottom:auto}
+@media(max-width:860px){
+.bar h1,.hide-m{display:none}
+.body{grid-template-columns:1fr}
+.only-s{display:inline-flex}
+.side{position:fixed;z-index:6;top:0;bottom:0;left:0;width:min(82vw,300px);padding-top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-105%);transition:transform .2s;border-right:1px solid var(--line)}
+.side.open{transform:none}
+}
+@media(max-width:600px){
+.hide-s{display:none!important}
+.bar{gap:2px;padding-left:8px;padding-right:8px}
+.btn{padding:0 8px}
+.tools{padding:8px 12px}
+.crumbs{flex-basis:100%}
+#q{flex:1}
+.scroll{padding:8px 8px 24px}
+.tiles{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))!important;gap:4px}
+.vmain{grid-template-columns:1fr;grid-template-rows:1fr auto}
+.adj{width:auto;border-left:0;border-top:1px solid var(--line);max-height:42svh;padding:12px 16px}
+.nav{opacity:.8;width:40px;height:60px}
+.strip .t{width:70px;height:50px}
+.viewer.imm .adj{left:8px;right:8px;top:auto;bottom:72px;width:auto;max-height:48%}
+}
+body.viewing .app{visibility:hidden}
+@media(max-width:600px){
+.viewer .adj{left:8px;right:8px;top:auto;bottom:calc(var(--sb) + 8px);width:auto;max-height:50%}
+.viewer.imm .adj{top:auto;bottom:72px}
+.viewer.adjopen .info,.viewer.adjopen .nav{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="app">
+  <header class="bar">
+    <button class="btn only-s" id="menu" title="เมนู" aria-label="เมนู"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <h1>แกลเลอรี่รูปภาพ</h1>
+    <div class="grp">
+      <button class="btn" id="back" title="ย้อนกลับ (Alt+←)" aria-label="ย้อนกลับ"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <button class="btn hide-s" id="fwd" title="ไปข้างหน้า (Alt+→)" aria-label="ไปข้างหน้า"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <button class="btn" id="up" title="ขึ้นไปโฟลเดอร์ก่อนหน้า (Backspace)" aria-label="ขึ้นไปหนึ่งระดับ"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </div>
+    <form class="pathf" id="pathf" autocomplete="off">
+      <input id="path" spellcheck="false" aria-label="ที่อยู่โฟลเดอร์" placeholder="พิมพ์หรือวางที่อยู่โฟลเดอร์ เช่น D:\รูปภาพ\ทริป แล้วกด Enter">
+      <button class="btn" id="pin" type="button" title="ปักหมุดโฟลเดอร์นี้" aria-label="ปักหมุด"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
+    </form>
+    <button class="btn pri" id="pick" hidden><svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="hide-s">เลือกโฟลเดอร์</span></button>
+  </header>
+  <div class="body">
+    <aside class="side" id="side">
+      <h3 id="hPlaces">ที่ใช้บ่อย</h3><div id="places"></div>
+      <div id="localOnly">
+        <h3>ปักหมุด</h3><div id="pins"></div>
+        <h3>เปิดล่าสุด</h3><div id="recent"></div>
+      </div>
+      <p class="hint" id="hint"></p>
+      <div class="upd" id="upd" hidden>
+        <div id="updTxt"></div>
+        <button class="btn pri" id="updNow" hidden>อัปเดตเดี๋ยวนี้</button>
+        <label class="chk"><input type="checkbox" id="updAuto"> อัปเดตอัตโนมัติเมื่อเปิดโปรแกรม</label>
+        <button class="btn" id="updCheck">ตรวจหาเวอร์ชันใหม่</button>
+      </div>
+    </aside>
+    <main class="main">
+      <div class="tools">
+        <nav class="crumbs" id="crumbs" aria-label="ตำแหน่งโฟลเดอร์"></nav>
+        <span class="count" id="gCount"></span>
+        <input class="field" id="q" type="search" placeholder="ค้นหาชื่อไฟล์ ( / )" aria-label="ค้นหา">
+        <select class="field" id="sort" aria-label="เรียงตาม">
+          <option value="na">ชื่อ ก → ฮ</option><option value="nd">ชื่อ ฮ → ก</option>
+          <option value="tn">ใหม่ล่าสุดก่อน</option><option value="to">เก่าสุดก่อน</option><option value="sz">ไฟล์ใหญ่ก่อน</option>
+        </select>
+        <input type="range" id="ts" class="hide-s" min="100" max="320" value="180" title="ขนาดภาพย่อ" aria-label="ขนาดภาพย่อ">
+      </div>
+      <div class="busy" id="busy" hidden></div>
+      <div class="scroll" id="scroll"><div class="tiles" id="tiles"></div><div class="msg" id="msg" hidden></div></div>
+    </main>
+  </div>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<div class="drop" id="drop" hidden>วางโฟลเดอร์ที่นี่</div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="fDir" webkitdirectory multiple hidden>
+
+<section class="viewer" id="viewer" hidden aria-label="ดูรูป">
+  <header class="bar" id="vbar">
+    <button class="btn" id="vClose" title="กลับไปแกลเลอรี่ (Esc)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg><span class="hide-s">แกลเลอรี่</span></button>
+    <span class="vname" id="vName"></span>
+    <div class="grp">
+      <button class="btn" id="bPrev" title="รูปก่อนหน้า (←)" aria-label="รูปก่อนหน้า"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span class="vcount" id="vCount"></span>
+      <button class="btn" id="bNext" title="รูปถัดไป (→)" aria-label="รูปถัดไป"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="btn" id="bPlay" title="สไลด์โชว์ (Space)" aria-label="สไลด์โชว์"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
+    </div>
+    <span class="sep hide-s"></span>
+    <div class="grp">
+      <button class="btn hide-s" id="zOut" title="ซูมออก (−)" aria-label="ซูมออก"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M20 20l-4.5-4.5"/></svg></button>
+      <span class="zoomv hide-s" id="zoomv">100%</span>
+      <button class="btn hide-s" id="zIn" title="ซูมเข้า (+)" aria-label="ซูมเข้า"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M11 8v6M20 20l-4.5-4.5"/></svg></button>
+      <button class="btn hide-m" id="zFit" title="พอดีจอ (0)">พอดี</button>
+      <button class="btn hide-m" id="z100" title="ขนาดจริง (1)">1:1</button>
+    </div>
+    <span class="sep hide-s"></span>
+    <div class="grp">
+      <button class="btn" id="rot" title="หมุน 90° (R)" aria-label="หมุน"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+      <button class="btn hide-s" id="flip" title="กลับด้าน (H)" aria-label="กลับด้าน"><svg viewBox="0 0 24 24"><path d="M12 3v18M9 7l-5 10h5zM15 7l5 10h-5z"/></svg></button>
+      <button class="btn" id="fs" title="เต็มจอ เหลือแต่รูป (F)" aria-label="เต็มจอ"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="btn on" id="bAdj" title="ปรับแสง (B)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg><span class="hide-m">ปรับแสง</span></button>
+    </div>
+  </header>
+  <div class="vmain">
+    <div class="stage" id="stage">
+      <img id="img" alt="" decoding="async" draggable="false">
+      <canvas id="cv" hidden></canvas>
+      <div class="verr" id="verr" hidden>เปิดรูปนี้ไม่ได้</div>
+      <button class="nav" id="prev" aria-label="รูปก่อนหน้า"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="nav" id="next" aria-label="รูปถัดไป"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="info" id="info"></div>
+      <div class="aist" id="aist" hidden></div>
+    </div>
+    <aside class="adj" id="adj">
+      <h2>ปรับแสงและสี <button class="btn" id="reset" style="height:30px;font-size:13px;border:1px solid var(--line)">รีเซ็ต</button></h2>
+      <div class="row"><span style="font-size:14px">พรีเซ็ต</span>
+        <div class="presets">
+          <button class="btn fav" data-p="shadow" title="ดึงรายละเอียดในเงามืด (S)">★ เปิดเงามืด</button><button class="btn" data-p="shadowmax">เปิดเงามืดสุด</button><button class="btn" data-p="backlit">ย้อนแสง</button>
+          <button class="btn" data-p="hdr">HDR</button><button class="btn" data-p="brighten">สว่างขึ้น</button><button class="btn" data-p="vivid">สีสด</button>
+          <button class="btn" data-p="bw">ขาวดำ</button><button class="btn" data-p="warm">อบอุ่น</button><button class="btn" data-p="night">ภาพมืด</button>
+          <button class="btn" data-p="soft">นุ่มนวล</button><button class="btn" data-p="sharp">คมขึ้น</button><button class="btn" data-p="deblur" title="หาค่าความเบลออัตโนมัติ">แก้ภาพเบลอ</button>
+          <button class="btn" data-p="orig">ต้นฉบับ</button>
+        </div>
+        <span class="note">พรีเซ็ตเงามืด (4 ปุ่มแรก) ใช้ซ้อนกับพรีเซ็ตสีได้ เช่น สีสด แล้วตามด้วย ★ เปิดเงามืด</span>
+        <span style="font-size:14px;margin-top:8px">พรีเซ็ตของฉัน</span>
+        <div class="presets mine" id="myPre"></div>
+        <div class="mysave" id="mySave" hidden><input type="text" id="myName" maxlength="24" placeholder="ตั้งชื่อพรีเซ็ต" autocomplete="off"><button class="btn pri" id="myOk">บันทึก</button></div>
+        <button class="btn auto" id="myAdd">+ เก็บค่าที่ปรับอยู่ตอนนี้เป็นพรีเซ็ต</button>
+        <label class="chk"><input type="checkbox" id="remember"> จำค่าที่ปรับไว้ เปิดโปรแกรมครั้งหน้าใช้ต่อ</label>
+      </div>
+      <div class="row"><label for="br">ความสว่าง <output id="o-br"></output></label><input class="r" type="range" id="br" min="0" max="200" value="100"></div>
+      <div class="row"><label for="ex">เปิดรับแสง (Exposure) <output id="o-ex"></output></label><input class="r" type="range" id="ex" min="-100" max="100" value="0"></div>
+      <div class="row"><label for="ct">ความคมชัด (Contrast) <output id="o-ct"></output></label><input class="r" type="range" id="ct" min="0" max="200" value="100"></div>
+      <div class="row"><label for="sa">ความอิ่มสี <output id="o-sa"></output></label><input class="r" type="range" id="sa" min="0" max="200" value="100"></div>
+      <div class="row"><label for="wm">โทนอุ่น <output id="o-wm"></output></label><input class="r" type="range" id="wm" min="0" max="100" value="0"></div>
+      <div class="row"><label for="hu">หมุนเฉดสี <output id="o-hu"></output></label><input class="r" type="range" id="hu" min="-180" max="180" value="0"></div>
+      <h3 class="sub">เงามืดและแสงจ้า</h3>
+      <div class="row"><label for="sd">เปิดเงามืด <output id="o-sd"></output></label><input class="r" type="range" id="sd" min="0" max="100" value="0"><span class="note">ดึงส่วนที่มืดลึกให้สว่างขึ้นจนเห็นรายละเอียดข้างใน ส่วนที่สว่างอยู่แล้วแทบไม่เปลี่ยน (ปุ่ม S)</span></div>
+      <div class="row"><label for="hl">ลดแสงจ้า <output id="o-hl"></output></label><input class="r" type="range" id="hl" min="0" max="100" value="0"><span class="note">ดึงท้องฟ้าหรือส่วนที่สว่างจ้าลงมาให้เห็นรายละเอียด</span></div>
+      <div class="row"><label for="cl">รายละเอียดเฉพาะจุด (Clarity) <output id="o-cl"></output></label><input class="r" type="range" id="cl" min="0" max="100" value="0"></div>
+      <h3 class="sub">คืนค่าส่วนที่เบลอ</h3>
+      <div class="row">
+        <div class="seg seg3"><button class="btn" data-dm="0">ปิด</button><button class="btn" data-dm="1">โฟกัสเบลอ</button><button class="btn" data-dm="2">ภาพสั่น</button></div>
+        <button class="btn auto" id="dAuto" title="วิเคราะห์ส่วนที่กำลังดู (D)">หาค่าอัตโนมัติจากส่วนที่กำลังดู</button>
+      </div>
+      <div class="row dmo"><label for="ds">ขนาดความเบลอ <output id="o-ds"></output></label><input class="r" type="range" id="ds" min="0" max="100" value="32"><span class="note">ตั้งให้พอดีกับความเบลอจริง ถ้ามากเกินจะเกิดขอบซ้อน ลองซูมดูจุดที่มีขอบชัด</span></div>
+      <div class="row dmo dm2"><label for="da">ทิศทางการสั่น <output id="o-da"></output></label><input class="r" type="range" id="da" min="0" max="179" value="0"></div>
+      <div class="row dmo"><label for="dn">ความแรง <output id="o-dn"></output></label><input class="r" type="range" id="dn" min="0" max="100" value="50"></div>
+      <div class="row dmo"><label for="dz">กันจุดรบกวนและขอบเงา <output id="o-dz"></output></label><input class="r" type="range" id="dz" min="0" max="100" value="30"></div>
+      <h3 class="sub">ทำให้โมเสกเนียน</h3>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="mzOn"> เปิด (หาช่องโมเสกจากส่วนที่กำลังดูให้อัตโนมัติ)</label>
+        <span class="note" id="mzInfo"></span>
+        <button class="btn auto mzo" id="mzFind">ค้นหาโมเสกใหม่จากส่วนที่กำลังดู</button>
+        <span class="note">รายละเอียดใต้โมเสกถูกลบไปตั้งแต่ตอนทำโมเสก ไม่มีโปรแกรมไหนกู้กลับมาได้จริง ส่วนนี้ทำได้แค่เปลี่ยนช่องสี่เหลี่ยมให้เป็นภาพนุ่ม ๆ ที่ดูสบายตาขึ้น ไม่ได้เปิดเผยสิ่งที่ถูกปิดไว้</span>
+      </div>
+      <div class="row"><label for="sh">ความคมเพิ่มเติม <output id="o-sh"></output></label><input class="r" type="range" id="sh" min="0" max="300" value="0"></div>
+      <div class="row"><label for="rd">ขนาดรายละเอียดของความคม <output id="o-rd"></output></label><input class="r" type="range" id="rd" min="5" max="60" value="15"><span class="note">ค่าน้อยเน้นรายละเอียดเล็ก</span></div>
+      <div class="row"><span style="font-size:14px">เมื่อซูมเข้า</span>
+        <div class="seg"><button class="btn" data-zm="smooth">นุ่มเนียน</button><button class="btn" data-zm="pixel">พิกเซล (ตรวจ)</button></div>
+        <label class="chk"><input type="checkbox" id="aiOn"> AI เพิ่มรายละเอียดส่วนที่กำลังดู (ซูม 200% ขึ้นไป)</label>
+        <label class="chk"><input type="checkbox" id="dbOn"> ลดรอยบล็อกสี่เหลี่ยมของไฟล์ JPEG (ซูม 100% ขึ้นไป)</label>
+        <span class="note" id="dbInfo"></span>
+        <span class="note">โหมดนุ่มเนียนขยายตามแนวขอบ เส้นเฉียงจึงไม่เป็นขั้นบันได ส่วนโหมดพิกเซลแสดงพิกเซลจริงไม่ปรับอะไร</span>
+      </div>
+      <div class="row"><label for="uiA">ความทึบของเมนู <output id="o-uiA"></output></label><input class="r" type="range" id="uiA" min="0" max="95" value="30"><span class="note">ค่าน้อย = มองทะลุเห็นรูปมากขึ้น</span></div>
+      <label class="chk"><input type="checkbox" id="keep" checked> ใช้ค่าเดิมกับทุกรูป</label>
+      <label class="chk"><input type="checkbox" id="cmp"> กดค้างที่รูปเพื่อดูต้นฉบับ (ปุ่ม C)</label>
+      <button class="btn" id="helpBtn" style="border:1px solid var(--line)">คีย์ลัด และตั้งปุ่มเมาส์ / มาโคร ( ? )</button>
+    </aside>
+    <div class="hud" id="hud">
+      <button class="btn" data-a="prev" title="รูปก่อนหน้า (←)" aria-label="รูปก่อนหน้า"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span class="vcount" id="hCount"></span>
+      <button class="btn" data-a="next" title="รูปถัดไป (→)" aria-label="รูปถัดไป"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="btn" data-a="play" id="hPlay" title="สไลด์โชว์ (Space)" aria-label="สไลด์โชว์"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
+      <span class="sep hide-s"></span>
+      <button class="btn hide-s" data-a="zout" title="ซูมออก (−)" aria-label="ซูมออก"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M20 20l-4.5-4.5"/></svg></button>
+      <span class="zoomv hide-s" id="hZoom"></span>
+      <button class="btn hide-s" data-a="zin" title="ซูมเข้า (+)" aria-label="ซูมเข้า"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M11 8v6M20 20l-4.5-4.5"/></svg></button>
+      <button class="btn hide-s" data-a="fit" title="พอดีจอ (0)">พอดี</button>
+      <span class="sep"></span>
+      <button class="btn" data-a="rot" title="หมุน 90° (R)" aria-label="หมุน"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+      <button class="btn" data-a="adj" id="hAdj" title="ปรับแสงและความคม (B)" aria-label="ปรับแสง"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg></button>
+      <button class="btn" data-a="help" title="คีย์ลัด (?)" aria-label="คีย์ลัด">?</button>
+      <button class="btn" data-a="exit" title="ออกจากเต็มจอ (Esc)" aria-label="ออกจากเต็มจอ"><svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+    </div>
+    <div class="help" id="help" hidden>
+      <div class="card" role="dialog" aria-label="คีย์ลัด">
+        <h2>คีย์ลัด</h2>
+        <div class="keys">
+          <kbd>← →</kbd><span>รูปก่อนหน้า / รูปถัดไป</span>
+          <kbd>เมาส์ปุ่ม 4 / 5</kbd><span>รูปก่อนหน้า / รูปถัดไป (ในแกลเลอรี่ = ย้อนกลับ / ไปข้างหน้า)</span>
+          <kbd>Home End</kbd><span>รูปแรก / รูปสุดท้าย</span>
+          <kbd>Space</kbd><span>เริ่ม / หยุดสไลด์โชว์</span>
+          <kbd>ล้อเมาส์ + −</kbd><span>ซูมเข้า / ออก (ได้ถึง 1000 เท่า)</span>
+          <kbd>0</kbd><span>พอดีจอ</span>
+          <kbd>1</kbd><span>ขนาดจริง (1 พิกเซลรูป = 1 พิกเซลจอ)</span>
+          <kbd>ดับเบิลคลิก</kbd><span>สลับ พอดีจอ / ขนาดจริง</span>
+          <kbd>P</kbd><span>สลับการขยาย นุ่มเนียน / พิกเซล</span>
+          <kbd>I</kbd><span>เปิด / ปิด AI เพิ่มรายละเอียด</span>
+          <kbd>R</kbd><span>หมุน 90°</span>
+          <kbd>H</kbd><span>กลับด้านซ้ายขวา</span>
+          <kbd>F</kbd><span>เต็มจอ เหลือแต่รูป</span>
+          <kbd>M</kbd><span>ซ่อน / แสดงเมนู โดยไม่เต็มจอ</span>
+          <kbd>B</kbd><span>แผงปรับแสงและความคม</span>
+          <kbd>[ ]</kbd><span>ลด / เพิ่มความสว่าง</span>
+          <kbd>D</kbd><span>คืนค่าส่วนที่เบลอ: หาค่าอัตโนมัติ / ปิด</span>
+          <kbd>O</kbd><span>เปิด / ปิด ทำให้โมเสกเนียน</span>
+          <kbd>S</kbd><span>★ เปิดเงามืด / กลับเป็นแสงเงาเดิม</span>
+          <kbd>Shift + [ ]</kbd><span>ลด / เพิ่มความคมเพิ่มเติม</span>
+          <kbd>\</kbd><span>รีเซ็ตการปรับทั้งหมด</span>
+          <kbd>C (กดค้าง)</kbd><span>ดูต้นฉบับเทียบ</span>
+          <kbd>?</kbd><span>เปิด / ปิดหน้านี้</span>
+          <kbd>Esc</kbd><span>ออกจากเต็มจอ / กลับไปแกลเลอรี่</span>
+        </div>
+        <p>คีย์ลัดใช้ได้แม้แป้นพิมพ์เป็นภาษาไทยอยู่ ในโหมดเต็มจอ ขยับเมาส์หรือแตะจอเพื่อเรียกแถบควบคุม</p>
+        <div class="binds">
+          <h3>ตั้งปุ่มเอง (ปุ่มมาโคร / ปุ่มเมาส์อื่น)</h3>
+          <p>กด “ตั้งปุ่ม” แล้วกดปุ่มมาโคร ปุ่มคีย์บอร์ด หรือปุ่มเมาส์ที่ต้องการ (ยกเว้นคลิกซ้าย) กด Esc เพื่อยกเลิก ปุ่มที่ตั้งไว้ใช้ได้ทั้งตอนดูรูปและในแกลเลอรี่</p>
+          <div class="bind"><span>รูปก่อนหน้า</span><b id="bd-prev"></b><button class="btn" data-bind="prev">ตั้งปุ่ม</button><button class="btn" data-clear="prev">ล้าง</button></div>
+          <div class="bind"><span>รูปถัดไป</span><b id="bd-next"></b><button class="btn" data-bind="next">ตั้งปุ่ม</button><button class="btn" data-clear="next">ล้าง</button></div>
+        </div>
+        <button class="btn pri" id="helpClose">ปิด</button>
+      </div>
+    </div>
+  </div>
+  <nav class="strip" id="strip" aria-label="รูปในโฟลเดอร์"></nav>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const coll=new Intl.Collator('th',{numeric:true,sensitivity:'base'});
+const EXT=/\.(jpe?g|jfif|png|gif|webp|avif|bmp|svg|ico)$/i;
+const store={get(k,d){try{const v=localStorage.getItem('gal.'+k);return v==null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem('gal.'+k,JSON.stringify(v))}catch(_){}}};
+const base=p=>String(p).split(/[\\/]/).filter(Boolean).pop()||p;
+const size=b=>b>=1073741824?(b/1073741824).toFixed(1)+' GB':b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const ICON={folder:'<svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg>',drive:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h.01M11 12h6"/></svg>',star:'<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',pc:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>'};
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
+
+/* ---------- sources: the local helper program, or folders picked in the browser ---------- */
+function localSource(caps){
+  const api=(p,q)=>'/api/'+p+'?'+new URLSearchParams(q);
+  const blob=async u=>{const r=await fetch(u);if(!r.ok)return null;return r.blob()};
+  return {mode:'local',caps,
+    async list(path){const r=await fetch(api('list',{path}));let j={};try{j=await r.json()}catch(_){}if(!r.ok)throw new Error(j.error||'เปิดโฟลเดอร์นี้ไม่ได้');return j},
+    img:it=>api('img',{path:it.path,v:it.mtime}),
+    thumb:it=>caps.pillow&&!/\.(svg|ico)$/i.test(it.name)?api('thumb',{path:it.path,v:it.mtime}):null,
+    cover:d=>caps.pillow?api('cover',{path:d.path}):null,
+    imgBlob:it=>blob(api('img',{path:it.path,v:it.mtime})),
+    coverBlob:d=>blob(api('cover',{path:d.path})),
+    async loadPrefs(){try{const r=await fetch('/api/prefs');return await r.json()}catch(_){return {}}},
+    savePrefs(p){fetch('/api/prefs',{method:'POST',headers:{'Content-Type':'application/json','X-Gallery':'1'},body:JSON.stringify(p)}).catch(()=>{})}
+  };
+}
+function browserSource(entries,label){
+  const mk=(name,path)=>({name,path,dirs:new Map(),files:[]});const root=mk(label||'โฟลเดอร์ที่เปิด','');
+  for(const {file,rel} of entries){
+    if(!EXT.test(file.name))continue;
+    const parts=rel.split('/').filter(Boolean);if(parts.some(x=>/^[.$]/.test(x)))continue;let n=root;
+    for(let i=0;i<parts.length-1;i++){const k=parts[i];if(!n.dirs.has(k))n.dirs.set(k,mk(k,(n.path?n.path+'/':'')+k));n=n.dirs.get(k)}
+    n.files.push(file);
+  }
+  const find=p=>{let n=root;for(const k of String(p).split(/[\\/]/).filter(Boolean)){n=n.dirs.get(k);if(!n)return null}return n};
+  const first=n=>n.files.slice().sort((a,b)=>coll.compare(a.name,b.name))[0]||[...n.dirs.values()].map(first).find(Boolean)||null;
+  const urls=new Map();let count=0;(function c(n){count+=n.files.length;n.dirs.forEach(c)})(root);
+  return {mode:'browser',root,count,start:(root.dirs.size===1&&!root.files.length)?[...root.dirs.values()][0].path:'',
+    async list(path){
+      const n=find(path);if(!n)throw new Error('ไม่พบโฟลเดอร์ “'+path+'” ในรูปที่เปิดไว้');
+      const crumbs=[{name:root.name,path:''}];let acc='';for(const k of n.path.split('/').filter(Boolean)){acc=acc?acc+'/'+k:k;crumbs.push({name:k,path:acc})}
+      return {path:n.path,parent:n.path?n.path.split('/').slice(0,-1).join('/'):null,crumbs,
+        dirs:[...n.dirs.values()].map(d=>({name:d.name,path:d.path})),
+        images:n.files.map(f=>({name:f.name,path:(n.path?n.path+'/':'')+f.name,size:f.size,mtime:Math.floor(f.lastModified/1000),file:f}))};
+    },
+    img(it){let u=urls.get(it.path);if(!u){u=URL.createObjectURL(it.file);urls.set(it.path,u)}return u},
+    thumb:()=>null,cover:()=>null,
+    imgBlob:async it=>it.file,
+    coverBlob:async d=>{const n=find(d.path);return n&&first(n)},
+    dispose(){urls.forEach(u=>URL.revokeObjectURL(u));urls.clear()},
+    loadPrefs:async()=>({}),savePrefs(){}
+  };
+}
+
+/* ---------- thumbnails: server-made when Pillow is there, otherwise drawn small here, a few at a time ---------- */
+const tcache=new Map();const tq=[];let tbusy=0;
+function cacheSet(k,u){tcache.set(k,u);if(tcache.size>4000){const [k0,u0]=tcache.entries().next().value;tcache.delete(k0);URL.revokeObjectURL(u0)}}
+async function makeThumb(b){
+  let src,done=()=>{};
+  try{src=await createImageBitmap(b);done=()=>src.close()}
+  catch(_){const u=URL.createObjectURL(b);src=new Image();src.src=u;try{await src.decode()}finally{URL.revokeObjectURL(u)}}
+  const w=src.width||src.naturalWidth||300,h=src.height||src.naturalHeight||300,k=Math.min(1,360/Math.min(w,h));
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);done();
+  const out=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));return URL.createObjectURL(out);
+}
+function setImg(im,u){im.onload=()=>im.classList.add('ok');im.src=u}
+function want(el){
+  const s=el._spec;if(!s)return;const im=el.firstElementChild;const c=tcache.get(s.key);
+  if(c)return setImg(im,c);
+  if(s.direct){im.onerror=()=>{im.onerror=null;im.removeAttribute('src');tq.push(el);pump()};return setImg(im,s.direct)}
+  tq.push(el);pump();
+}
+function pump(){
+  while(tbusy<3&&tq.length){
+    const el=tq.pop();if(!el.isConnected)continue;const s=el._spec;tbusy++;
+    (async()=>{try{let u=tcache.get(s.key);if(!u){const b=await s.blob();if(!b)throw 0;u=await makeThumb(b);cacheSet(s.key,u)}setImg(el.firstElementChild,u)}
+      catch(_){el.classList.add('noimg')}finally{tbusy--;pump()}})();
+  }
+}
+const observer=root=>new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target._io.unobserve(e.target);want(e.target)}},{root,rootMargin:'400px'});
+const gio=observer($('scroll')),sio=observer($('strip'));
+function itemSpec(it){return {key:'i:'+it.path+':'+it.mtime,direct:src.thumb(it),blob:()=>src.imgBlob(it)}}
+function dirSpec(d){return {key:'d:'+d.path,direct:src.cover(d),blob:()=>src.coverBlob(d)}}
+function watch(el,spec,io){el._spec=spec;el._io=io;io.observe(el)}
+
+/* ---------- gallery ---------- */
+let src=null,navTok=0;
+const G={path:null,data:null,dirs:[],items:[],hist:[],fwd:[],places:[],prefs:{pinned:[],recent:[]}};
+const tiles=$('tiles');
+$('sort').value=store.get('sort','na');$('ts').value=store.get('ts',180);tiles.style.setProperty('--ts',$('ts').value+'px');
+
+async function go(path,{push=true}={}){
+  const t=++navTok;const bt=setTimeout(()=>$('busy').hidden=false,150);let d;
+  try{d=await src.list(path)}catch(e){if(t===navTok){toast(e.message||'เปิดไม่ได้');$('path').focus()}return false}
+  finally{clearTimeout(bt);if(t===navTok)$('busy').hidden=true}
+  if(t!==navTok)return false;
+  if(push&&G.path!==null&&G.path!==d.path){G.hist.push(G.path);G.fwd=[]}
+  G.path=d.path;G.data=d;$('path').value=d.path;$('q').value='';
+  if(src.mode==='local'){
+    try{history.replaceState(null,'','?path='+encodeURIComponent(d.path))}catch(_){}
+    if(d.path){G.prefs.recent=[d.path,...(G.prefs.recent||[]).filter(p=>p!==d.path)].slice(0,10)}
+    G.prefs.last=d.path;src.savePrefs(G.prefs);
+  }
+  document.title=(d.path?(d.title||base(d.path))+' · ':'')+'แกลเลอรี่รูปภาพ';
+  renderCrumbs();renderSide();render();$('scroll').scrollTop=0;closeMenu();
+  if(d.select){const i=G.items.findIndex(x=>x.name===d.select);if(i>=0)openViewer(i)}
+  return true;
+}
+function render(){
+  const d=G.data;if(!d)return;
+  const q=$('q').value.trim().toLowerCase(),m=q?(x=>x.name.toLowerCase().includes(q)):()=>true;
+  const cmp={na:(a,b)=>coll.compare(a.name,b.name),nd:(a,b)=>coll.compare(b.name,a.name),tn:(a,b)=>b.mtime-a.mtime||coll.compare(a.name,b.name),to:(a,b)=>a.mtime-b.mtime||coll.compare(a.name,b.name),sz:(a,b)=>b.size-a.size}[$('sort').value];
+  G.dirs=d.dirs.filter(m);if(d.path||src.mode==='browser')G.dirs.sort((a,b)=>coll.compare(a.name,b.name));
+  G.items=d.images.filter(m).sort(cmp);
+  gio.disconnect();tq.length=0;
+  let h='';
+  if(G.dirs.length)h+=`<h2 class="sh">โฟลเดอร์<span>${G.dirs.length}</span></h2>`+G.dirs.map((x,i)=>`<button class="t f" data-d="${i}" title="${esc(x.path)}"><img alt="" decoding="async"><span class="fi">${x.kind==='drive'?ICON.drive:ICON.folder}</span><span class="nm">${esc(x.name)}</span></button>`).join('');
+  if(G.items.length)h+=`<h2 class="sh">รูปภาพ<span>${G.items.length}</span></h2>`+G.items.map((x,i)=>`<button class="t" data-i="${i}" title="${esc(x.name)}"><img alt="" decoding="async"><span class="nm">${esc(x.name)}</span></button>`).join('');
+  tiles.innerHTML=h;
+  tiles.querySelectorAll('.t').forEach(el=>watch(el,el.dataset.d!=null?dirSpec(G.dirs[+el.dataset.d]):itemSpec(G.items[+el.dataset.i]),gio));
+  const total=G.items.reduce((s,x)=>s+(x.size||0),0);
+  $('gCount').textContent=d.path===''&&src.mode==='local'?`${G.dirs.length} ตำแหน่ง`:`${G.items.length.toLocaleString('th-TH')} รูป · ${G.dirs.length} โฟลเดอร์`+(total?` · ${size(total)}`:'');
+  const msg=$('msg');msg.hidden=!!h;
+  if(!h)msg.innerHTML=q?`<b>ไม่พบชื่อที่ตรงกับ “${esc(q)}”</b>`:'<b>โฟลเดอร์นี้ไม่มีรูปภาพ</b><span>ลองเปิดโฟลเดอร์ย่อย หรือพิมพ์ที่อยู่อื่นในช่องด้านบน</span>';
+  $('up').disabled=d.parent==null;$('back').disabled=!G.hist.length;$('fwd').disabled=!G.fwd.length;
+  const pinned=(G.prefs.pinned||[]).includes(d.path);$('pin').classList.toggle('on',pinned);$('pin').title=pinned?'เลิกปักหมุด':'ปักหมุดโฟลเดอร์นี้';
+  $('pin').hidden=src.mode!=='local'||!d.path;
+}
+function renderCrumbs(){
+  const d=G.data;let cs=d.crumbs||[];if(src.mode==='local')cs=[{name:'คอมพิวเตอร์นี้',path:''},...cs];
+  G.crumbs=cs;
+  $('crumbs').innerHTML=cs.map((c,i)=>i===cs.length-1?`<b>${esc(c.name)}</b>`:`<button data-c="${i}">${esc(c.name)}</button><i>›</i>`).join('');
+  $('crumbs').scrollLeft=1e6;
+}
+function renderSide(){
+  const L=src&&src.mode==='local',cur=G.path;
+  const row=(list,key,ic,rm)=>list.length?list.map((x,i)=>`<div class="it${x.path===cur?' cur':''}"><button class="go" data-k="${key}:${i}" title="${esc(x.path||x.name)}">${ic(x)}<span>${esc(x.name)}</span></button>${rm?`<button class="x" data-r="${key}:${i}" title="เอาออก" aria-label="เอาออก">×</button>`:''}</div>`).join(''):'<div class="empty-s">ยังไม่มี</div>';
+  let pl;
+  if(L)pl=[{name:'คอมพิวเตอร์นี้',path:'',kind:'pc'},...G.places];
+  else pl=src?[{name:src.root.name,path:''},...[...src.root.dirs.values()].map(d=>({name:d.name,path:d.path}))]:[];
+  G.side={pl,pins:(G.prefs.pinned||[]).map(p=>({name:base(p),path:p})),rec:(G.prefs.recent||[]).map(p=>({name:base(p),path:p}))};
+  $('places').innerHTML=row(G.side.pl,'pl',x=>x.kind==='pc'?ICON.pc:x.kind==='drive'?ICON.drive:ICON.folder,false);
+  $('pins').innerHTML=row(G.side.pins,'pins',()=>ICON.star,true);
+  $('recent').innerHTML=row(G.side.rec,'rec',()=>ICON.clock,true);
+  $('localOnly').hidden=!L;$('hPlaces').textContent=L?'ที่ใช้บ่อย':'โฟลเดอร์';
+  $('hint').innerHTML=L?(src.caps.pillow?'':'ติดตั้ง <b>Pillow</b> แล้วภาพย่อจะขึ้นเร็วขึ้นมาก: เปิด Command Prompt แล้วพิมพ์ <kbd>py -m pip install pillow</kbd>')
+    :(src&&src.sample?'<b>กำลังแสดงรูปตัวอย่าง</b> กด “เลือกโฟลเดอร์” หรือลากโฟลเดอร์มาวางเพื่อดูรูปของคุณ<br><br>':'')+'อยากพิมพ์ที่อยู่โฟลเดอร์ในเครื่องได้โดยตรง ให้เปิดผ่านไฟล์ <b>Gallery.bat</b> ในชุดโปรแกรม';
+}
+$('side').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k){const [k,i]=b.dataset.k.split(':');go(G.side[k][+i].path)}
+  else if(b.dataset.r){const [k,i]=b.dataset.r.split(':');const p=G.side[k][+i].path;const f=k==='pins'?'pinned':'recent';G.prefs[f]=(G.prefs[f]||[]).filter(x=>x!==p);src.savePrefs(G.prefs);renderSide();render()}
+};
+$('crumbs').onclick=e=>{const b=e.target.closest('[data-c]');if(b)go(G.crumbs[+b.dataset.c].path)};
+tiles.onclick=e=>{const t=e.target.closest('.t');if(!t)return;if(t.dataset.d!=null)go(G.dirs[+t.dataset.d].path);else openViewer(+t.dataset.i)};
+$('pathf').onsubmit=e=>{e.preventDefault();const v=$('path').value.trim();go(src.mode==='browser'?v.replace(/^[\\/]+/,''):v).then(ok=>ok&&$('path').blur())};
+const back=()=>{if(!G.hist.length)return;const p=G.hist.pop();G.fwd.push(G.path);go(p,{push:false})};
+const fwd=()=>{if(!G.fwd.length)return;const p=G.fwd.pop();G.hist.push(G.path);go(p,{push:false})};
+const up=()=>{if(G.data&&G.data.parent!=null)go(G.data.parent)};
+$('back').onclick=back;$('fwd').onclick=fwd;$('up').onclick=up;
+$('pin').onclick=()=>{const p=G.path,a=G.prefs.pinned||[];G.prefs.pinned=a.includes(p)?a.filter(x=>x!==p):[...a,p];src.savePrefs(G.prefs);renderSide();render();toast(G.prefs.pinned.includes(p)?'ปักหมุดแล้ว':'เลิกปักหมุดแล้ว')};
+$('q').oninput=render;
+$('sort').onchange=()=>{store.set('sort',$('sort').value);render()};
+$('ts').oninput=()=>{tiles.style.setProperty('--ts',$('ts').value+'px');store.set('ts',+$('ts').value)};
+const closeMenu=()=>{$('side').classList.remove('open');$('scrim').hidden=true};
+$('menu').onclick=()=>{$('side').classList.add('open');$('scrim').hidden=false};$('scrim').onclick=closeMenu;
+
+/* folders picked or dropped in the browser */
+$('pick').onclick=()=>$('fDir').click();
+$('fDir').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)useBrowser(fs.map(f=>({file:f,rel:f.webkitRelativePath||f.name})))};
+function useBrowser(entries,label,sample){
+  const s=browserSource(entries,label);if(!s.count){toast('ไม่พบไฟล์รูปภาพ');return}
+  if(src&&src.dispose)src.dispose();src=s;src.sample=!!sample;G.hist=[];G.fwd=[];G.path=null;
+  go(s.start).then(()=>{if(!sample)toast(`เปิด ${s.count.toLocaleString('th-TH')} รูป`)});
+}
+async function walk(en,out){if(en.isFile){await new Promise(r=>en.file(f=>{out.push({file:f,rel:en.fullPath});r()},r))}else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const x of b)await walk(x,out)}while(b.length)}}
+let dragN=0;
+addEventListener('dragenter',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){dragN++;$('drop').hidden=false;$('drop').textContent=src&&src.mode==='local'?'พิมพ์หรือวางที่อยู่โฟลเดอร์ในช่องด้านบนแทนการลากไฟล์':'วางโฟลเดอร์ที่นี่'}});
+addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;$('drop').hidden=true}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',async e=>{e.preventDefault();dragN=0;$('drop').hidden=true;if(src&&src.mode==='local')return;
+  const items=[...(e.dataTransfer.items||[])],out=[];
+  if(items.length&&items[0].webkitGetAsEntry){for(const en of items.map(i=>i.webkitGetAsEntry()))if(en)await walk(en,out)}else[...e.dataTransfer.files].forEach(f=>out.push({file:f,rel:f.name}));
+  if(out.length)useBrowser(out)});
+
+function tileNav(e){
+  const ts=[...tiles.querySelectorAll('.t')];let i=ts.indexOf(document.activeElement);
+  if(i<0){if(ts[0]){ts[0].focus();return true}return false}
+  const cols=Math.max(1,Math.round((tiles.clientWidth+8)/(ts[i].offsetWidth+8)));
+  const d={ArrowRight:1,ArrowLeft:-1,ArrowDown:cols,ArrowUp:-cols}[e.key];if(!d)return false;
+  const j=Math.max(0,Math.min(ts.length-1,i+d));ts[j].focus({preventScroll:true});ts[j].scrollIntoView({block:'nearest'});return true;
+}
+
+/* ---------- viewer ---------- */
+const stage=$('stage'),img=$('img'),cv=$('cv'),viewer=$('viewer');
+const S={i:-1,s:1,tx:0,ty:0,rot:0,flip:1,fit:true,w:0,h:0,play:null,im:null};
+const DEF={br:100,ex:0,ct:100,sa:100,wm:0,hu:0,sd:0,hl:0,cl:0,sh:0,rd:15,dm:0,ds:32,da:0,dn:50,dz:30,mz:0};
+/* what a saved preset / remembered setting holds: the look, not the per-photo blur and mosaic repair */
+const LOOK=Object.keys(DEF).filter(k=>!['dm','ds','da','dn','dz','mz'].includes(k));
+const pickLook=o=>Object.fromEntries(LOOK.filter(k=>typeof (o||{})[k]==='number').map(k=>[k,o[k]]));
+let adj={...DEF,...(store.get('remember',false)?pickLook(store.get('adjLast',{})):{})};const perImg=new Map();const sliders=Object.keys(DEF).filter(k=>k!=='dm'&&k!=='mz');
+const fmt={br:v=>v+'%',ex:v=>(v>0?'+':'')+(v/50).toFixed(1)+' EV',ct:v=>v+'%',sa:v=>v+'%',wm:v=>v+'%',hu:v=>v+'°',sd:v=>v?v+'%':'ปิด',hl:v=>v?v+'%':'ปิด',cl:v=>v?v+'%':'ปิด',sh:v=>v?v+'%':'ปิด',rd:v=>(v/10).toFixed(1)+' px',ds:v=>(.5*Math.pow(80,v/100)).toFixed(1)+' px',da:v=>v+'°',dn:v=>v?v+'%':'ปิด',dz:v=>v+'%'};
+let comparing=false;
+function filterStr(a){const b=a.br/100*2**(a.ex/50);return `brightness(${b.toFixed(3)}) contrast(${a.ct/100}) saturate(${a.sa/100}) sepia(${a.wm/100}) hue-rotate(${a.hu}deg)`}
+function applyFilter(){const f=comparing?'none':filterStr(adj);img.style.filter=f;cv.style.filter=f;sharpen()}
+function syncSliders(){for(const k of sliders){const el=$(k);el.value=adj[k];$('o-'+k).textContent=fmt[k](adj[k]);el.style.setProperty('--p',((adj[k]-el.min)/(el.max-el.min)*100)+'%')}
+  $('adj').dataset.mode=adj.dm;$('mzOn').checked=!!adj.mz;$('adj').dataset.mz=adj.mz;try{mzInfo()}catch(_){}document.querySelectorAll('button[data-dm]').forEach(b=>b.classList.toggle('on',+b.dataset.dm===adj.dm));applyFilter();rememberAdj()}
+let remT=0;function rememberAdj(){clearTimeout(remT);remT=setTimeout(()=>{if(store.get('remember',false))store.set('adjLast',pickLook(adj))},300)}
+function saveAdj(){if(!$('keep').checked&&S.i>=0&&G.items[S.i])perImg.set(G.items[S.i].path,{...adj})}
+for(const k of sliders){$(k).addEventListener('input',e=>{adj[k]=+e.target.value;syncSliders();saveAdj()});$(k).addEventListener('dblclick',()=>{adj[k]=DEF[k];syncSliders();saveAdj()})}
+$('reset').onclick=()=>{adj={...DEF};syncSliders();saveAdj();toast('รีเซ็ตค่าแล้ว')};
+/* shadow presets only set the shadow / highlight / clarity sliders, so they stack on top of a colour preset;
+   colour presets reset the colour sliders but keep the shadows and the blur / mosaic / sharpening settings */
+const PRE={shadow:{sd:70,cl:25},shadowmax:{sd:100,hl:20,cl:35},backlit:{sd:80,hl:50,cl:20},hdr:{sd:60,hl:60,cl:50,sa:115},
+  brighten:{br:125,ex:15,ct:105},vivid:{ct:115,sa:150},bw:{sa:0,ct:115},warm:{wm:30,sa:110,br:105},night:{br:110,ex:60,ct:90},soft:{ct:85,sa:85,br:108},sharp:{sh:70,rd:10},deblur:'auto',orig:null};
+const DETAIL=['sh','rd','dm','ds','da','dn','dz','mz'],SHADOW=['sd','hl','cl'],TONEP=['shadow','shadowmax','backlit','hdr'];
+function applyPreset(n,label){const p=PRE[n];if(p==='auto')return autoBlur();
+  if(TONEP.includes(n))adj={...adj,sd:0,hl:0,cl:0,...p};
+  else{const keep=Object.fromEntries([...DETAIL,...SHADOW].map(k=>[k,adj[k]]));adj=!p?{...DEF}:('sh' in p)?{...adj,...p}:{...DEF,...keep,...p}}
+  syncSliders();saveAdj();toast(label)}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>applyPreset(b.dataset.p,b.textContent));
+const toneOn=()=>adj.sd>0||adj.hl>0||adj.cl>0;
+/* ---------- JPEG blocks ----------
+   JPEG stores a photo in 8x8 squares; at low quality the squares show as soft steps when zoomed in. The grid offset and how
+   strong the steps are come from a few 256x256 samples of the photo: the average jump between neighbouring pixels (capped, so real
+   edges count little) on each of the 8 possible grid lines, against the average elsewhere. */
+const DB={on:store.get('db',true),res:new Map()};
+function dbDetect(){
+  const W=S.w,H=S.h;if(W<32||H<32)return {on:false,B:0};
+  const cw=Math.min(256,W)&~7||W,ch=Math.min(256,H)&~7||H,c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d',{willReadFrequently:true});
+  const sx=new Float64Array(8),nx=new Float64Array(8),sy=new Float64Array(8),ny=new Float64Array(8);
+  for(const [fx,fy] of [[.5,.5],[.25,.25],[.75,.25],[.25,.75],[.75,.75]]){
+    const x0=Math.max(0,Math.min(W-cw,Math.round(W*fx-cw/2)))&~7,y0=Math.max(0,Math.min(H-ch,Math.round(H*fy-ch/2)))&~7;
+    g.clearRect(0,0,cw,ch);g.drawImage(S.im,x0,y0,cw,ch,0,0,cw,ch);const d=g.getImageData(0,0,cw,ch).data,L=new Float32Array(cw*ch);
+    for(let i=0;i<cw*ch;i++)L[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
+    for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=y*cw+x;if(x+1<cw){const k=(x+1)&7;sx[k]+=Math.min(24,Math.abs(L[i+1]-L[i]));nx[k]++}if(y+1<ch){const k=(y+1)&7;sy[k]+=Math.min(24,Math.abs(L[i+cw]-L[i]));ny[k]++}}}
+  const best=(s,n)=>{let o=0,b=-1e9,r=1;const tot=s.reduce((a,v)=>a+v,0),tn=n.reduce((a,v)=>a+v,0);
+    for(let k=0;k<8;k++){if(!n[k]||tn-n[k]<=0)continue;const on=s[k]/n[k],off=(tot-s[k])/(tn-n[k]);if(on-off>b){b=on-off;o=k;r=on/Math.max(off,1e-6)}}return {o,B:b,r}};
+  const X=best(sx,nx),Y=best(sy,ny),B=(X.B+Y.B)/2,r=(X.r+Y.r)/2;
+  return {on:B>=.8&&r>=1.2,ox:X.o,oy:Y.o,B,r};
+}
+function dbCur(){if(!S.im||!S.jpg)return null;let r=DB.res.get(S.im.src);
+  if(!r){try{r=dbDetect()}catch(e){console.warn(e);r={on:false,B:0}}DB.res.set(S.im.src,r);while(DB.res.size>16)DB.res.delete(DB.res.keys().next().value);dbInfo()}
+  return r.on?r:null}
+/* only where the work region can run at full photo resolution: from 100% zoom up, smooth mode */
+function dbOn(){if(!DB.on||!VIEW.smooth||!S.im||!S.jpg||S.s*dpr()<.95)return false;const v=visRect();if(!v||v.w*v.h>ENMAX*.85)return false;return !!dbCur()}
+function dbInfo(){const e=$('dbInfo');if(!e)return;const r=S.im&&S.jpg?DB.res.get(S.im.src):null;
+  e.textContent=!S.im?'':!S.jpg?'รูปนี้ไม่ใช่ไฟล์ JPEG':!r?'':!r.on?'รูปนี้แทบไม่มีรอยบล็อก':`รูปนี้มีรอยบล็อก${r.B<2?'เล็กน้อย':r.B<3.5?'ปานกลาง':'มาก'} จะลดให้เมื่อซูม 100% ขึ้นไป`}
+function setDb(on,say){DB.on=on;store.set('db',on);$('dbOn').checked=on;refresh();if(say)toast(on?'เปิดลดรอยบล็อก JPEG':'ปิดลดรอยบล็อก JPEG')}
+$('dbOn').checked=DB.on;$('dbOn').onchange=()=>setDb($('dbOn').checked,true);
+function toggleShadow(){if(toneOn()){adj={...adj,sd:0,hl:0,cl:0};syncSliders();saveAdj();toast('กลับเป็นแสงเงาเดิม')}else applyPreset('shadow','★ เปิดเงามืด')}
+/* my presets: kept in this browser (or in the local app's browser profile) */
+let myPre=store.get('myPre',[]);if(!Array.isArray(myPre))myPre=[];
+function renderMy(){const el=$('myPre');el.textContent='';
+  if(!myPre.length){const n=document.createElement('span');n.className='note';n.style.gridColumn='1/-1';n.textContent='ยังไม่มี ปรับภาพให้ถูกใจแล้วกดปุ่มด้านล่างเพื่อเก็บไว้ใช้ครั้งหน้า';el.append(n);return}
+  myPre.forEach((m,i)=>{const w=document.createElement('span');w.className='mp';const b=document.createElement('button');b.className='btn';b.textContent=m.n;b.title=m.n;
+    b.onclick=()=>{adj={...adj,...Object.fromEntries(LOOK.map(k=>[k,DEF[k]])),...pickLook(m.a)};syncSliders();saveAdj();toast(m.n)};
+    const x=document.createElement('button');x.className='btn x';x.textContent='×';x.title='ลบพรีเซ็ตนี้';x.setAttribute('aria-label','ลบพรีเซ็ต '+m.n);
+    x.onclick=()=>{if(!x.classList.contains('sure')){x.classList.add('sure');x.textContent='ลบ?';setTimeout(()=>{x.classList.remove('sure');x.textContent='×'},2500);return}
+      myPre.splice(i,1);store.set('myPre',myPre);renderMy();toast('ลบพรีเซ็ต "'+m.n+'" แล้ว')};
+    w.append(b,x);el.append(w)})}
+function mySaveOpen(on){$('mySave').hidden=!on;$('myAdd').hidden=on;if(on){const e=$('myName');e.value='พรีเซ็ต '+(myPre.length+1);e.focus();e.select()}}
+function mySave(){const n=$('myName').value.trim().slice(0,24);if(!n){$('myName').focus();return}
+  const i=myPre.findIndex(m=>m.n===n),rec={n,a:pickLook(adj)};if(i>=0)myPre[i]=rec;else{if(myPre.length>=30){toast('เก็บได้สูงสุด 30 พรีเซ็ต ลบอันเก่าก่อน');return}myPre.push(rec)}
+  store.set('myPre',myPre);renderMy();mySaveOpen(false);toast((i>=0?'บันทึกทับ "':'เก็บพรีเซ็ต "')+n+'" แล้ว')}
+$('myAdd').onclick=()=>mySaveOpen(true);$('myOk').onclick=mySave;
+$('myName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();mySave()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();mySaveOpen(false)}});
+$('remember').checked=!!store.get('remember',false);$('remember').onchange=()=>{const on=$('remember').checked;store.set('remember',on);if(on)store.set('adjLast',pickLook(adj));toast(on?'จะใช้ค่าที่ปรับไว้ต่อในครั้งหน้า':'ครั้งหน้าจะเริ่มจากค่าปกติ')};
+renderMy();
+document.querySelectorAll('button[data-dm]').forEach(b=>b.onclick=()=>{adj.dm=+b.dataset.dm;if(adj.dm)EN.lastDm=adj.dm;syncSliders();saveAdj()});
+$('dAuto').onclick=()=>autoBlur();
+$('mzOn').onchange=()=>setMz($('mzOn').checked,true);$('mzFind').onclick=()=>{if(!adj.mz)setMz(true);else mzRun(true)};
+
+/* ---------- GPU renderer (WebGL2) ----------
+   Everything that changes pixels works only on the part of the photo that is on screen (plus a margin), at screen resolution,
+   so it stays quick however large the photo is:
+   1. blur restoration: Richardson-Lucy deconvolution with a lens-blur (disc) or camera-shake (line) shape, damped with
+      total variation so noise and halos stay down; it runs a few rounds per frame and the picture improves while you watch;
+   2. extra sharpening (unsharp mask);
+   3. optional AI 4x detail on top when zoomed in.
+   The screen itself is redrawn every frame with bicubic interpolation (or AI pixels), so zooming up to 1000x never shows blocks. */
+const GLS={gl:null,key:null,base:null,raf:0,vraf:0,tok:0,failed:false,bigKey:null,mode:'',mip:false,fl:true};
+const VIEW={smooth:store.get('smooth',true)};
+const AI={on:store.get('ai',true),model:null,loading:null,tex:null,reg:null,key:null,tok:0,t:0,err:false};
+const EN={tex:null,size:'',out:[null,null],ofb:[null,null],osz:['',''],oi:0,cur:null,disp:null,sig:'',it:0,N:0,xi:0,done:false,tok:0,run:0,pend:0,budget:1.2e8,last:0,shown:false};
+const ENMAX=3.2e6;
+const dPx=v=>.5*Math.pow(80,v/100);                       /* slider 0..100 -> blur size 0.5..40 photo pixels */
+const dVal=px=>Math.round(100*Math.log(Math.max(.5,Math.min(40,px))/.5)/Math.log(80));
+const rlOn=()=>adj.dm>0&&adj.dn>0&&GLS.fl;
+const enhOn=()=>(adj.dm>0&&adj.dn>0)||adj.sh>0||adj.mz>0||toneOn()||dbOn();
+function glSetup(){
+  const gl=cv.getContext('webgl2',{premultipliedAlpha:false,antialias:false,depth:false,stencil:false});if(!gl)return null;
+  GLS.fl=!!gl.getExtension('EXT_color_buffer_float');
+  const H='#version 300 es\nprecision highp float;precision highp int;\n';
+  const VS=H+'in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  /* photo -> work region (q = work pixels per photo pixel; below 1 each work pixel averages its footprint) */
+  /* mosaic cells (mo=1): a bicubic surface through the cell averages in G (alpha marks mosaic cells) replaces the squares */
+  const EXTRACT=H+`uniform sampler2D b;uniform sampler2D G;uniform int mo;uniform vec2 cb;uniform vec2 co;uniform vec2 o;uniform float q;uniform float lod;uniform vec2 wh;out vec4 c;
+vec4 Wc(float x){float x2=x*x,x3=x2*x;return vec4(-.5*x3+x2-.5*x,1.5*x3-2.5*x2+1.,-1.5*x3+2.*x2+.5*x,.5*x3-.5*x2);}
+vec4 mz(vec2 s,vec4 v){if(mo==0)return v;vec2 g=(s-co)/cb;ivec2 ci=ivec2(floor(g)),sz=textureSize(G,0);
+ if(ci.x<0||ci.y<0||ci.x>=sz.x||ci.y>=sz.y||texelFetch(G,ci,0).a<.5)return v;
+ vec2 e=g-.5;vec2 f=floor(e);vec2 r=e-f;ivec2 bb=ivec2(f);vec4 wx=Wc(r.x),wy=Wc(r.y);vec3 a=vec3(0.),mn=vec3(9.),mx=vec3(-9.);
+ for(int j=0;j<4;j++)for(int i=0;i<4;i++){vec3 t=texelFetch(G,clamp(bb+ivec2(i-1,j-1),ivec2(0),sz-1),0).rgb;a+=t*wx[i]*wy[j];if(i>0&&i<3&&j>0&&j<3){mn=min(mn,t);mx=max(mx,t);}}
+ return vec4(clamp(a,mn,mx),v.a);}
+void main(){vec2 f=floor(gl_FragCoord.xy);if(q>.999){c=mz(o+f+.5,texelFetch(b,clamp(ivec2(o+f),ivec2(0),ivec2(wh)-1),0));return;}
+ vec4 a=vec4(0.);for(int j=0;j<4;j++)for(int i=0;i<4;i++){vec2 s=o+(f+(vec2(i,j)+.5)*.25)/q;a+=mz(s,textureLod(b,s/wh,lod));}c=a*.0625;}`;
+  /* the blur shape: km 1 = lens blur, an anti-aliased disc of radius kr; km 2 = camera shake, a line of length kr along kd */
+  const KER=`uniform int km;uniform float kr;uniform vec2 kd;uniform int kn;uniform vec2 sz;
+vec4 K(sampler2D t,vec2 f){vec4 a=vec4(0.);float ws=0.;
+ if(km==1){int R=int(ceil(kr+.5));ivec2 mx=ivec2(sz)-1,p=ivec2(f);
+  for(int j=-R;j<=R;j++)for(int i=-R;i<=R;i++){float w=clamp(kr+.5-length(vec2(i,j)),0.,1.);if(w>0.){a+=texelFetch(t,clamp(p+ivec2(i,j),ivec2(0),mx),0)*w;ws+=w;}}}
+ else{float n=float(kn);for(int i=0;i<kn;i++){float s=((float(i)+.5)/n-.5)*kr;a+=texture(t,(f+.5+kd*s)/sz);}ws=n;}
+ return a/ws;}`;
+  const RATIO=H+KER+`uniform sampler2D X;uniform sampler2D Y;out vec4 c;
+void main(){vec2 f=floor(gl_FragCoord.xy);c=min(texelFetch(Y,ivec2(f),0)/max(K(X,f),vec4(1e-3)),vec4(8.));}`;
+  const UPDATE=H+KER+`uniform sampler2D X;uniform sampler2D R;uniform float lam;uniform float pw;out vec4 c;
+vec4 x(ivec2 p){return texelFetch(X,clamp(p,ivec2(0),ivec2(sz)-1),0);}
+void main(){vec2 f=floor(gl_FragCoord.xy);ivec2 p=ivec2(f);vec4 x0=x(p);vec4 cr=pow(max(K(R,f),vec4(0.)),vec4(pw));vec4 tv=vec4(0.);
+ if(lam>0.){const float e=1e-3;
+  vec4 gx=x(p+ivec2(1,0))-x0,gy=x(p+ivec2(0,1))-x0,n0=sqrt(gx*gx+gy*gy+e*e);
+  vec4 xl=x(p-ivec2(1,0)),gxl=x0-xl,gyl=x(p+ivec2(-1,1))-xl,nl=sqrt(gxl*gxl+gyl*gyl+e*e);
+  vec4 xu=x(p-ivec2(0,1)),gxu=x(p+ivec2(1,-1))-xu,gyu=x0-xu,nu=sqrt(gxu*gxu+gyu*gyu+e*e);
+  tv=gx/n0-gxl/nl+gy/n0-gyu/nu;}
+ c=clamp(x0*cr/max(1.-lam*tv,vec4(.2)),0.,1.5);}`;
+  /* JPEG deblocking along one axis (ax): every pixel belongs to the nearest 8-pixel block border (photo coordinates, grid
+     offset o). Where both sides of the border are flat (activity < be) and the step is small (< al), it is a compression
+     step, not a real edge: the step, minus the natural slope, is spread as a gentle ramp over the 4+4 pixels around it */
+  const DEBLOCK=H+`uniform sampler2D t;uniform ivec2 ax;uniform int o;uniform float al;uniform float be;uniform vec2 sz;uniform float org;uniform float lim;out vec4 c;
+float sst(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+float Lm(vec3 v){return dot(v,vec3(.299,.587,.114));}
+vec3 px(ivec2 p){return texelFetch(t,clamp(p,ivec2(0),ivec2(sz)-1),0).rgb;}
+void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 v=texelFetch(t,p,0);int X=(ax.x==1?p.x:p.y)+int(org);int k=(X-o+8)%8;
+ int sh=k<4?-k:8-k;int xb=X+sh;if(xb<4||float(xb)>lim-4.){c=v;return;}
+ ivec2 q=p+ax*sh;vec3 P0=px(q-ax),P1=px(q-2*ax),P2=px(q-3*ax),Q0=px(q),Q1=px(q+ax),Q2=px(q+2*ax);
+ float dL=Lm(Q0)-Lm(P0),act=max(max(abs(Lm(P1)-Lm(P0)),abs(Lm(P2)-Lm(P1))),max(abs(Lm(Q1)-Lm(Q0)),abs(Lm(Q2)-Lm(Q1))));
+ float f=(1.-sst(al*.6,al,abs(dL)))*(1.-sst(be*.6,be,act));int j=k<4?k:7-k;
+ vec3 d=Q0-P0-.5*((P0-P1)+(Q1-Q0));v.rgb+=(k<4?-1.:1.)*f*d*float(7-2*j)/16.;c=v;}`;
+  const BLUR=H+`uniform sampler2D t;uniform vec2 d;uniform float s;uniform vec2 sz;out vec4 c;
+void main(){vec2 f=floor(gl_FragCoord.xy);ivec2 mx=ivec2(sz)-1;vec4 a=vec4(0.);float ws=0.;int r=int(ceil(3.*s));
+ for(int i=-r;i<=r;i++){float x=float(i);float w=exp(-x*x/(2.*s*s));a+=texelFetch(t,clamp(ivec2(f+d*x),ivec2(0),mx),0)*w;ws+=w;}c=a/ws;}`;
+  /* last step: extra sharpening, then shadows / highlights / clarity (tm=1). TB holds a and b of an edge-aware smoothing of
+     log brightness for the whole photo (see toneBase), so base = a*l+b is the same at every zoom. The base is lifted in the
+     shadows (tp.x) and pulled down in the highlights (tp.y), the detail l-base is kept (and boosted by tp.z), and the gain is
+     applied to r, g and b alike so colours keep their hue (a lifted colour is calmed a little, 10% per stop, so it
+     does not turn neon). */
+  const FINAL=H+`uniform sampler2D X;uniform sampler2D B;uniform float k;uniform sampler2D TB;uniform int tm;uniform vec3 tp;uniform vec2 o;uniform float q;uniform vec2 wh;out vec4 c;
+float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 v=texelFetch(X,p,0);if(k>0.){vec3 b=texelFetch(B,p,0).rgb;v.rgb+=(v.rgb-b)*k;}v=clamp(v,0.,1.);
+ if(tm==1){vec2 ab=texture(TB,(o+gl_FragCoord.xy/q)/wh).rg;float l=log2(dot(v.rgb,vec3(.2126,.7152,.0722))+1./256.),bs=ab.x*l+ab.y;
+  float nb=bs+tp.x*3.*ss(-.8,-6.,bs)-tp.y*.5*ss(-2.5,0.,bs)*(bs+2.5);float G=min(exp2(nb-bs+tp.z*(l-bs)),16.);vec3 r=v.rgb*G;float y=dot(r,vec3(.2126,.7152,.0722));r=y+(r-y)/(1.+.1*max(0.,log2(G)));
+  float m=max(r.r,max(r.g,r.b));v.rgb=m>1.?r/m:r;}
+ c=v;}`;
+  /* screen pixel -> photo pixel (inverse of the on-screen transform), then Catmull-Rom bicubic clamped to the 4 nearest pixels
+     (no halos), or the nearest pixel in pixel mode. AI pixels win over restored pixels, which win over the plain photo. */
+  const VIEWFS=H+`uniform sampler2D base;uniform sampler2D en;uniform sampler2D ai;uniform vec2 T;uniform vec2 wh;uniform vec2 cs;uniform float sc;uniform float fl;uniform float dp;uniform float ch;
+uniform float aiS;uniform vec4 aiR;uniform float enS;uniform vec4 enR;uniform int nn;uniform float kd;out vec4 o;
+vec4 W(float x){float x2=x*x,x3=x2*x;return vec4(-.5*x3+x2-.5*x,1.5*x3-2.5*x2+1.,-1.5*x3+2.*x2+.5*x,.5*x3-.5*x2);}
+float Kc(float x,float a){x=abs(x);return x<1.?((a+2.)*x-(a+3.))*x*x+1.:x<2.?((a*x-5.*a)*x+8.*a)*x-4.*a:0.;}
+float sst(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+/* m = screen pixels per texel. When blown up (m>1.2), along a clear edge the 4x4 weights are turned to follow the edge:
+   a sharper cubic across it and a 1.5x wider one along it, so slanted edges come out as smooth lines instead of stair steps */
+vec4 bic(sampler2D t,vec2 p,float m){ivec2 sz=textureSize(t,0);if(nn==1)return texelFetch(t,clamp(ivec2(floor(p)),ivec2(0),sz-1),0);
+ vec2 c=p-.5;vec2 f=floor(c);vec2 r=c-f;ivec2 b=ivec2(f);vec4 wx=W(r.x),wy=W(r.y),a=vec4(0.);vec4 s[16];float L[16];
+ for(int j=0;j<4;j++)for(int i=0;i<4;i++){vec4 v=texelFetch(t,clamp(b+ivec2(i-1,j-1),ivec2(0),sz-1),0);s[j*4+i]=v;L[j*4+i]=dot(v.rgb,vec3(.299,.587,.114));a+=v*wx[i]*wy[j];}
+ vec4 mn=min(min(s[5],s[6]),min(s[9],s[10])),mx=max(max(s[5],s[6]),max(s[9],s[10]));
+ float g=sst(1.2,2.,m);
+ if(g>0.){float Sxx=0.,Syy=0.,Sxy=0.;
+  for(int j=1;j<3;j++)for(int i=1;i<3;i++){float w=(i==1?1.-r.x:r.x)*(j==1?1.-r.y:r.y);float gx=(L[j*4+i+1]-L[j*4+i-1])*.5,gy=(L[j*4+i+4]-L[j*4+i-4])*.5;Sxx+=w*gx*gx;Syy+=w*gy*gy;Sxy+=w*gx*gy;}
+  float tr=Sxx+Syy,dd=sqrt((Sxx-Syy)*(Sxx-Syy)+4.*Sxy*Sxy),A=g*dd/(tr+1e-8)*sst(.02,.08,sqrt(.5*(tr+dd)));
+  if(A>.002){float th=.5*atan(2.*Sxy,Sxx-Syy);vec2 n=vec2(cos(th),sin(th));float sc=1.+A*.5;vec4 e=vec4(0.);float ws=0.;
+   for(int j=0;j<4;j++)for(int i=0;i<4;i++){vec2 d=vec2(float(i)-1.-r.x,float(j)-1.-r.y);float w=Kc(dot(d,n),-1.)*Kc((d.y*n.x-d.x*n.y)/sc,-.5);e+=s[j*4+i]*w;ws+=w;}
+   a=mix(a,e/max(ws,.05),A);}}
+ return clamp(a,mn,mx);}
+bool inR(vec2 u,vec4 R){return R.z>0.&&u.x>=R.x&&u.y>=R.y&&u.x<R.x+R.z&&u.y<R.y+R.w;}
+void main(){vec2 f=vec2(gl_FragCoord.x,ch-gl_FragCoord.y)/dp;vec2 q=(f-T)/sc-wh*.5;vec2 r=vec2(cs.x*q.x+cs.y*q.y,-cs.y*q.x+cs.x*q.y);r.x*=fl;vec2 u=r+wh*.5;
+ if(u.x<0.||u.y<0.||u.x>wh.x||u.y>wh.y){o=vec4(0.);return;}
+ if(inR(u,aiR))o=bic(ai,(u-aiR.xy)*aiS,kd/aiS);else if(inR(u,enR))o=bic(en,(u-enR.xy)*enS,kd/enS);else o=bic(base,u,kd);}`;
+  const sh=(type,src)=>{const x=gl.createShader(type);gl.shaderSource(x,src);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x};
+  const prog=fs=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));p.u={};return p};
+  GLS.ext=prog(EXTRACT);GLS.ratio=prog(RATIO);GLS.upd=prog(UPDATE);GLS.blur=prog(BLUR);GLS.fin=prog(FINAL);GLS.view=prog(VIEWFS);GLS.dblk=prog(DEBLOCK);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  GLS.max=gl.getParameter(gl.MAX_TEXTURE_SIZE);GLS.gl=gl;GLS.key=null;GLS.base=null;GLS.mip=false;AI.tex=null;EN.tex=null;EN.size='';EN.out=[null,null];EN.ofb=[null,null];EN.osz=['',''];EN.disp=null;EN.sig='';
+  GLS.dummy=mkTex(gl,1,1,null);return gl;
+}
+function U(p,n){return p.u[n]!==undefined?p.u[n]:(p.u[n]=GLS.gl.getUniformLocation(p,n))}
+function mkTex(gl,w,h,data,fmt){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);const lin=fmt==='f';
+  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,lin?gl.LINEAR:gl.NEAREST],[gl.TEXTURE_MAG_FILTER,lin?gl.LINEAR:gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  if(fmt==='f')gl.texImage2D(gl.TEXTURE_2D,0,GLS.fl?gl.RGBA16F:gl.RGBA8,w,h,0,gl.RGBA,GLS.fl?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);
+  else if(data&&!ArrayBuffer.isView(data))gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,data);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data||null);return t}
+function mkFb(gl,t){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw 'fb';return f}
+function enFree(){const gl=GLS.gl;if(!gl)return;if(EN.tex){for(const k in EN.tex){gl.deleteTexture(EN.tex[k].t);gl.deleteFramebuffer(EN.tex[k].f)}}EN.tex=null;EN.size='';
+  for(let i=0;i<2;i++){if(EN.out[i]){gl.deleteTexture(EN.out[i]);gl.deleteFramebuffer(EN.ofb[i])}EN.out[i]=null;EN.ofb[i]=null;EN.osz[i]=''}EN.disp=null;EN.sig='';EN.cur=null;EN.tok++}
+function glFree(){GLS.mode='';const gl=GLS.gl;if(!gl)return;enFree();if(TONE.tex)gl.deleteTexture(TONE.tex);TONE.tex=null;TONE.key=null;if(MZ.tex)gl.deleteTexture(MZ.tex);MZ.tex=null;MZ.texId=0;if(GLS.base)gl.deleteTexture(GLS.base);if(AI.tex)gl.deleteTexture(AI.tex);AI.tex=null;AI.reg=null;GLS.base=null;GLS.key=null;GLS.mip=false}
+async function ensureTex(t){
+  const gl=GLS.gl||glSetup();if(!gl||gl.isContextLost())throw 'gl';
+  const key=S.im.src;if(GLS.key===key)return true;
+  if(Math.max(S.w,S.h)>GLS.max)throw 'big';
+  const bmp=await createImageBitmap(S.im);if(t!==GLS.tok){bmp.close();return false}
+  if(GLS.base)gl.deleteTexture(GLS.base);if(AI.tex)gl.deleteTexture(AI.tex);AI.tex=null;AI.reg=null;EN.disp=null;EN.sig='';EN.tok++;
+  GLS.base=mkTex(gl,bmp.width,bmp.height,bmp);bmp.close();GLS.key=key;GLS.w=S.w;GLS.h=S.h;GLS.mip=false;return true;
+}
+function wantMode(){const kd=S.s*dpr();if(enhOn())return 'view';if(kd>1.001&&VIEW.smooth)return 'view';return ''}
+
+/* ---- shadows / highlights: an edge-aware base layer of the whole photo, worked out once per photo at low resolution ----
+   fast guided filter (He & Sun 2015) on log2 brightness, radius 2% of the photo diagonal: inside an even area a~0 and the
+   base is the smooth local average, across a real edge a~1 and the base follows the edge, so lifting the base brightens dark
+   areas without grey halos around bright objects */
+const TONE={key:null,tex:null};
+function toneBase(){
+  const gl=GLS.gl;if(!gl||!S.im||S.im.src!==GLS.key)return false;if(TONE.key===GLS.key&&TONE.tex)return true;
+  const W=GLS.w,H=GLS.h,r=Math.max(4,Math.floor(.02*Math.hypot(W,H))),s=Math.max(1,Math.floor(r/4)),lw=Math.ceil(W/s),lh=Math.ceil(H/s),rl=Math.max(1,Math.floor(r/s)),N=lw*lh;
+  const c=document.createElement('canvas');c.width=lw;c.height=lh;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(S.im,0,0,lw,lh);
+  const d=g.getImageData(0,0,lw,lh).data;c.width=c.height=1;
+  const box=a=>{const t=new Float32Array(N),o=new Float32Array(N),n=2*rl+1;
+    for(let y=0;y<lh;y++){const R=y*lw;for(let x=0;x<lw;x++){let v=0;for(let k=-rl;k<=rl;k++)v+=a[R+Math.min(lw-1,Math.max(0,x+k))];t[R+x]=v/n}}
+    for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){let v=0;for(let k=-rl;k<=rl;k++)v+=t[Math.min(lh-1,Math.max(0,y+k))*lw+x];o[y*lw+x]=v/n}return o};
+  const l=new Float32Array(N),l2=new Float32Array(N);for(let i=0;i<N;i++){const v=Math.log2((d[i*4]*.2126+d[i*4+1]*.7152+d[i*4+2]*.0722)/255+1/256);l[i]=v;l2[i]=v*v}
+  const m=box(l),mm=box(l2),A=new Float32Array(N),B=new Float32Array(N);for(let i=0;i<N;i++){const v=Math.max(0,mm[i]-m[i]*m[i]);A[i]=v/(v+.3);B[i]=m[i]-A[i]*m[i]}
+  const A2=box(A),B2=box(B),T=new Float32Array(N*4);for(let i=0;i<N;i++){T[i*4]=A2[i];T[i*4+1]=B2[i];T[i*4+3]=1}
+  if(TONE.tex)gl.deleteTexture(TONE.tex);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,lw,lh,0,gl.RGBA,gl.FLOAT,T);TONE.tex=t;TONE.key=GLS.key;TONE.lw=lw;TONE.lh=lh;TONE.A=A2;TONE.B=B2;return true}
+/* ---- the work region: what is on screen plus a margin, at screen resolution (never finer than the photo) ---- */
+/* enSigIn: what the slow part (picking up the region, blur restoration) depends on; enSig adds the quick last step */
+function enSigIn(){const m=mzCur(),b=dbOn()?dbCur():null;return [GLS.key,adj.dm,adj.ds,adj.da,adj.dn,adj.dz,GLS.fl,m?m.id:0,adj.sh>0?1:0,b?b.ox+','+b.oy+','+b.B.toFixed(2):0].join('|')}
+function enSig(){return enSigIn()+'|'+[adj.sh,adj.rd,adj.sd,adj.hl,adj.cl].join('|')}
+function enRegion(){
+  const v=visRect();if(!v)return null;const kd=S.s*dpr();
+  let q=Math.min(1,Math.pow(2,Math.round(Math.log2(kd)*4)/4));
+  const px=dPx(adj.ds),rl=rlOn();if(rl)q=Math.min(q,adj.dm===1?10/px:40/px);   /* a big blur has no fine detail to recover: work coarser, stay fast */
+  const ext=(rl?(adj.dm===1?px:px/2):0)+(adj.sh>0?.3*adj.rd:0);
+  let x,y,x2,y2;const area=()=>(x2-x)*(y2-y)*q*q;
+  for(let m=Math.max(v.w,v.h)*.1+2*ext+8/q,k=0;k<12;k++,m*=.6){x=Math.max(0,v.x-m);y=Math.max(0,v.y-m);x2=Math.min(S.w,v.x+v.w+m);y2=Math.min(S.h,v.y+v.h+m);if(area()<=ENMAX)break}
+  if(area()>ENMAX)q=Math.sqrt(ENMAX/((x2-x)*(y2-y)));
+  if(q>.999){q=1;x=Math.floor(x);y=Math.floor(y);x2=Math.ceil(x2);y2=Math.ceil(y2)}
+  const pw=Math.max(1,Math.ceil((x2-x)*q)),ph=Math.max(1,Math.ceil((y2-y)*q));
+  return {x,y,q,pw,ph,w:pw/q,h:ph/q};
+}
+const covers=(R,v)=>R&&v&&v.x>=R.x-.5&&v.y>=R.y-.5&&v.x+v.w<=R.x+R.w+.5&&v.y+v.h<=R.y+R.h+.5;
+function enCheck(now){
+  if(GLS.mode!=='view'||!GLS.key)return;
+  if(!enhOn()){if(EN.disp||EN.cur){EN.tok++;EN.disp=null;EN.cur=null;EN.sig='';aiMaybe()}return}
+  const sig=enSig();
+  if(sig!==EN.sig&&EN.cur&&EN.sigIn===enSigIn()){   /* only the sharpening or the shadows changed: redo the last step only */
+    EN.sig=sig;if(toneOn())toneBase();try{enOut()}catch(e){console.warn(e);EN.cur=null;return}viewPaint();showSharp(true);if(EN.done)aiMaybe();return}
+  if(sig!==EN.sig||!EN.cur){clearTimeout(EN.pend);const R=enRegion();if(R)enStart(R,sig);return}
+  const R=EN.cur,R2=enRegion();if(!R2)return;
+  if(covers(R,visRect())&&Math.abs(Math.log2(R.q/R2.q))<.3)return;clearTimeout(EN.pend);
+  const go=()=>{const R2=enRegion();if(R2)enStart(R2,sig)};if(now)go();else EN.pend=setTimeout(go,140);
+}
+function enStart(R,sig){
+  const gl=GLS.gl;if(!gl)return;const t=++EN.tok;EN.sig=sig;EN.sigIn=enSigIn();EN.cur=R;EN.done=false;EN.it=0;EN.xi=0;EN.shown=false;EN.last=0;
+  try{
+    const sz=R.pw+'x'+R.ph;
+    if(EN.size!==sz){if(EN.tex)for(const k in EN.tex){gl.deleteTexture(EN.tex[k].t);gl.deleteFramebuffer(EN.tex[k].f)}
+      EN.tex={};for(const k of ['Y','X0','X1','R','T']){const tx=mkTex(gl,R.pw,R.ph,null,'f');EN.tex[k]={t:tx,f:mkFb(gl,tx)}}EN.size=sz}
+    if(R.q<1&&!GLS.mip){gl.bindTexture(gl.TEXTURE_2D,GLS.base);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);GLS.mip=true}
+    const p=GLS.ext;gl.useProgram(p);gl.viewport(0,0,R.pw,R.ph);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,GLS.base);
+    const mzr=mzCur();if(mzr&&MZ.texId!==mzr.id){if(MZ.tex)gl.deleteTexture(MZ.tex);MZ.tex=mkTex(gl,mzr.gw,mzr.gh,mzr.G);MZ.texId=mzr.id}
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mzr?MZ.tex:GLS.dummy);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,GLS.base);
+    gl.uniform1i(U(p,'G'),1);gl.uniform1i(U(p,'mo'),mzr?1:0);gl.uniform2f(U(p,'cb'),mzr?mzr.b:1,mzr?mzr.bh:1);gl.uniform2f(U(p,'co'),mzr?mzr.ox:0,mzr?mzr.oy:0);
+    gl.uniform1i(U(p,'b'),0);gl.uniform2f(U(p,'o'),R.x,R.y);gl.uniform1f(U(p,'q'),R.q);gl.uniform1f(U(p,'lod'),Math.max(0,Math.log2(1/R.q)-1));gl.uniform2f(U(p,'wh'),GLS.w,GLS.h);
+    const db=R.q===1&&dbOn()?dbCur():null;
+    if(!db){for(const k of ['Y','X0']){gl.bindFramebuffer(gl.FRAMEBUFFER,EN.tex[k].f);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
+    else{gl.bindFramebuffer(gl.FRAMEBUFFER,EN.tex.T.f);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      const q=GLS.dblk,B=Math.min(6,db.B);gl.useProgram(q);gl.uniform1i(U(q,'t'),0);gl.uniform1f(U(q,'al'),10*B/255);gl.uniform1f(U(q,'be'),3*B/255);gl.uniform2f(U(q,'sz'),R.pw,R.ph);
+      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,EN.tex.T.t);gl.uniform2i(U(q,'ax'),1,0);gl.uniform1i(U(q,'o'),db.ox);gl.uniform1f(U(q,'org'),R.x);gl.uniform1f(U(q,'lim'),GLS.w);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,EN.tex.R.f);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      gl.bindTexture(gl.TEXTURE_2D,EN.tex.R.t);gl.uniform2i(U(q,'ax'),0,1);gl.uniform1i(U(q,'o'),db.oy);gl.uniform1f(U(q,'org'),R.y);gl.uniform1f(U(q,'lim'),GLS.h);
+      for(const k of ['Y','X0']){gl.bindFramebuffer(gl.FRAMEBUFFER,EN.tex[k].f);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
+    if(toneOn())toneBase();
+  }catch(e){console.warn(e);EN.cur=null;return}
+  EN.N=rlOn()?Math.round(5+adj.dn/100*55):0;
+  if(adj.dm>0&&adj.dn>0&&!GLS.fl&&!enStart.warned){enStart.warned=1;toast('การ์ดจอนี้ไม่รองรับการคืนค่าส่วนที่เบลอ ใช้ "ความคมเพิ่มเติม" แทนได้')}
+  cancelAnimationFrame(EN.run);EN.run=requestAnimationFrame(()=>enStep(t));
+}
+function kerSet(p){const gl=GLS.gl,R=EN.cur,px=dPx(adj.ds)*R.q,a=adj.da*Math.PI/180;
+  gl.uniform1i(U(p,'km'),adj.dm);gl.uniform1f(U(p,'kr'),px);gl.uniform2f(U(p,'kd'),Math.cos(a),-Math.sin(a));gl.uniform1i(U(p,'kn'),Math.max(2,Math.ceil(px)+1));gl.uniform2f(U(p,'sz'),R.pw,R.ph)}
+function kerTaps(){const px=dPx(adj.ds)*EN.cur.q;return adj.dm===1?Math.pow(2*Math.ceil(px+.5)+1,2):Math.ceil(px)+2}
+function rlIter(){
+  const gl=GLS.gl,T=EN.tex,X=T['X'+EN.xi],Xn=T['X'+(1-EN.xi)];let p=GLS.ratio;
+  gl.useProgram(p);kerSet(p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,X.t);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,T.Y.t);
+  gl.uniform1i(U(p,'X'),0);gl.uniform1i(U(p,'Y'),1);gl.bindFramebuffer(gl.FRAMEBUFFER,T.R.f);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  p=GLS.upd;gl.useProgram(p);kerSet(p);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,T.R.t);
+  gl.uniform1i(U(p,'X'),0);gl.uniform1i(U(p,'R'),1);gl.uniform1f(U(p,'lam'),adj.dz/100*.015);gl.uniform1f(U(p,'pw'),1.5);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,Xn.f);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);EN.xi=1-EN.xi;
+}
+/* result -> 8-bit texture shown on screen (with the extra sharpening applied here) */
+function enOut(){
+  const gl=GLS.gl,R=EN.cur,T=EN.tex,X=EN.N?T['X'+EN.xi]:T.Y,o=1-EN.oi,sz=R.pw+'x'+R.ph;
+  if(EN.osz[o]!==sz){if(EN.out[o]){gl.deleteTexture(EN.out[o]);gl.deleteFramebuffer(EN.ofb[o])}EN.out[o]=mkTex(gl,R.pw,R.ph,null);EN.ofb[o]=mkFb(gl,EN.out[o]);EN.osz[o]=sz}
+  gl.viewport(0,0,R.pw,R.ph);let k=0;
+  if(adj.sh>0){const p=GLS.blur,s=Math.max(.3,adj.rd/10*R.q);gl.useProgram(p);gl.uniform1i(U(p,'t'),0);gl.uniform1f(U(p,'s'),s);gl.uniform2f(U(p,'sz'),R.pw,R.ph);gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,X.t);gl.uniform2f(U(p,'d'),1,0);gl.bindFramebuffer(gl.FRAMEBUFFER,T.T.f);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    gl.bindTexture(gl.TEXTURE_2D,T.T.t);gl.uniform2f(U(p,'d'),0,1);gl.bindFramebuffer(gl.FRAMEBUFFER,T.R.f);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);k=adj.sh/100}
+  const p=GLS.fin;gl.useProgram(p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,X.t);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,T.R.t);
+  gl.uniform1i(U(p,'X'),0);gl.uniform1i(U(p,'B'),1);gl.uniform1f(U(p,'k'),k);
+  const tm=toneOn()&&TONE.tex&&TONE.key===GLS.key?1:0;gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tm?TONE.tex:GLS.dummy);gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(U(p,'TB'),2);gl.uniform1i(U(p,'tm'),tm);gl.uniform3f(U(p,'tp'),adj.sd/100,adj.hl/100,adj.cl/100);gl.uniform2f(U(p,'o'),R.x,R.y);gl.uniform1f(U(p,'q'),R.q);gl.uniform2f(U(p,'wh'),GLS.w,GLS.h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,EN.ofb[o]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  EN.oi=o;EN.disp={tex:EN.out[o],fb:EN.ofb[o],x:R.x,y:R.y,w:R.w,h:R.h,q:R.q,pw:R.pw,ph:R.ph,sig:EN.sig};
+}
+function enStep(t){
+  if(t!==EN.tok||!GLS.gl||!EN.cur)return;
+  const now=performance.now();if(EN.last){const dt=now-EN.last;if(dt>70)EN.budget=Math.max(2e6,EN.budget*.65);else if(dt<34)EN.budget=Math.min(6e9,EN.budget*1.3)}EN.last=now;
+  const R=EN.cur,cost=R.pw*R.ph*kerTaps()*2;let n=0;const k=Math.max(1,Math.floor(EN.budget/cost));
+  try{while(n<k&&EN.it<EN.N){rlIter();EN.it++;n++}enOut()}catch(e){console.warn(e);EN.cur=null;return}
+  if(GLS.mode==='view'){viewPaint();showSharp(true)}
+  if(EN.it<EN.N){EN.shown=true;aiStatus(`กำลังคืนค่าส่วนที่เบลอ… ${Math.round(EN.it/EN.N*100)}%`,true);GLS.gl.flush();EN.run=requestAnimationFrame(()=>enStep(t))}
+  else{EN.done=true;EN.last=0;if(EN.shown)aiStatus('คืนค่าส่วนที่เบลอแล้ว');aiMaybe()}
+}
+/* the screen: redrawn every frame */
+function viewPaint(){
+  const gl=GLS.gl;if(!gl||!GLS.key||GLS.mode!=='view')return;const d=dpr(),cwid=stage.clientWidth,chei=stage.clientHeight,W=Math.max(1,Math.round(cwid*d)),H=Math.max(1,Math.round(chei*d));
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}cv.style.width=cwid+'px';cv.style.height=chei+'px';cv.style.transform='none';
+  const X=Math.round(S.tx*d)/d,Y=Math.round(S.ty*d)/d,a=S.rot*Math.PI/180,p=GLS.view,kd=S.s*d;
+  const D=enhOn()&&EN.disp&&EN.disp.sig===enSig()?EN.disp:null;
+  const aiOk=AI.on&&AI.tex&&AI.key===aiSig()&&AI.reg;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.useProgram(p);
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,aiOk?AI.tex:GLS.dummy);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,D?D.tex:GLS.dummy);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,GLS.base);
+  gl.uniform1i(U(p,'base'),0);gl.uniform1i(U(p,'en'),1);gl.uniform1i(U(p,'ai'),2);gl.uniform2f(U(p,'T'),X,Y);gl.uniform2f(U(p,'wh'),GLS.w,GLS.h);gl.uniform2f(U(p,'cs'),Math.cos(a),Math.sin(a));
+  gl.uniform1f(U(p,'sc'),S.s);gl.uniform1f(U(p,'fl'),S.flip);gl.uniform1f(U(p,'dp'),d);gl.uniform1f(U(p,'ch'),H);gl.uniform1i(U(p,'nn'),!VIEW.smooth&&kd>=3?1:0);gl.uniform1f(U(p,'kd'),VIEW.smooth?kd:0);
+  const r=aiOk?AI.reg:{x:0,y:0,w:0,h:0};gl.uniform1f(U(p,'aiS'),4);gl.uniform4f(U(p,'aiR'),r.x,r.y,r.w,r.h);
+  gl.uniform1f(U(p,'enS'),D?D.q:1);gl.uniform4f(U(p,'enR'),D?D.x:0,D?D.y:0,D?D.w:0,D?D.h:0);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+}
+function paint(){viewPaint()}
+function showSharp(on){cv.hidden=!on;img.style.visibility=on?'hidden':''}
+function refresh(){cancelAnimationFrame(GLS.raf);GLS.raf=requestAnimationFrame(async()=>{
+  const m=(comparing||!S.im||viewer.hidden||GLS.failed||GLS.bigKey===S.im.src)?'':wantMode();
+  if(!m){GLS.mode='';return showSharp(false)}
+  const t=++GLS.tok;
+  try{if(!await ensureTex(t)||t!==GLS.tok)return;GLS.mode=m;
+    if(enhOn()){enCheck(true);if(EN.disp&&EN.disp.sig===enSig()){viewPaint();showSharp(true)}}   /* else the picture switches over when the first result is ready */
+    else{viewPaint();showSharp(true)}aiMaybe()}
+  catch(e){showSharp(false);GLS.mode='';if(e==='big'){GLS.bigKey=S.im.src;toast('รูปนี้ใหญ่เกินกว่าการ์ดจอจะประมวลผลได้ จึงแสดงแบบปกติ')}else{GLS.failed=true;console.warn(e);toast('เบราว์เซอร์นี้ใช้การประมวลผลด้วยการ์ดจอไม่ได้ จึงแสดงแบบปกติ')}}
+})}
+function sharpen(){refresh()}
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();MZ.tex=null;MZ.texId=0;TONE.tex=null;TONE.key=null;GLS.gl=null;GLS.key=null;GLS.base=null;GLS.mode='';AI.tex=null;EN.tex=null;EN.size='';EN.out=[null,null];EN.osz=['',''];EN.disp=null;EN.cur=null;EN.tok++;showSharp(false)});
+cv.addEventListener('webglcontextrestored',()=>{GLS.gl=null;refresh()});
+
+/* ---------- mosaic smoothing ----------
+   A mosaic replaces every square with its average colour, so the detail under it is gone for good. What can honestly be
+   done: find the grid, then draw the mosaic area as a smooth surface through those averages instead of hard squares.
+   1. grid: count "isolated steps" (a jump with flat pixels on both sides) per column and per row in the part on screen;
+      a mosaic puts them every b pixels, so the size and offset with the strongest regular pattern win;
+   2. cells: a cell counts as mosaic when it is flat inside and has a step at its edge (filled in where mosaic cells surround
+      it, tiny groups dropped), so real photo detail is left alone;
+   3. drawing: on the graphics card, inside mosaic cells, a bicubic surface through the cell averages. */
+const MZ={res:new Map(),busy:false,n:0,tex:null,texId:0};
+function mzDetect(){
+  const W=S.w,H=S.h,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(S.im,0,0);
+  const d=g.getImageData(0,0,W,H).data;c.width=c.height=1;
+  const L=new Uint8Array(W*H);for(let i=0,j=0;i<W*H;i++,j+=4)L[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
+  let v=visRect()||{x:0,y:0,w:W,h:H};
+  if(v.w<256||v.h<256){const cx=v.x+v.w/2,cy=v.y+v.h/2,w=Math.min(W,512),h=Math.min(H,512);v={x:Math.round(Math.max(0,Math.min(W-w,cx-w/2))),y:Math.round(Math.max(0,Math.min(H-h,cy-h/2))),w,h}}
+  const x0=Math.max(0,Math.floor(v.x)),y0=Math.max(0,Math.floor(v.y)),x1=Math.min(W,Math.ceil(v.x+v.w)),y1=Math.min(H,Math.ceil(v.y+v.h));
+  /* P[i] = isolated steps between pixel i-1 and i (so i is where a new square starts) */
+  const prof=horiz=>{const n=horiz?W:H,P=new Float64Array(n),st=horiz?1:W,a0=horiz?x0:y0,a1=horiz?x1:y1,b0=horiz?y0:x0,b1=horiz?y1:x1;
+    for(let o=b0;o<b1;o++){const base=horiz?o*W:o;for(let k=Math.max(2,a0);k<Math.min(n-3,a1);k++){const p=base+k*st;const s=Math.abs(L[p+st]-L[p]);if(s<6)continue;
+      if(Math.abs(L[p]-L[p-st])<=3&&Math.abs(L[p-st]-L[p-2*st])<=3&&Math.abs(L[p+2*st]-L[p+st])<=3&&Math.abs(L[p+3*st]-L[p+2*st])<=3)P[k+1]++}}
+    return {P,lo:Math.max(3,a0),hi:Math.min(n-2,a1)}};
+  /* for each square size b, the offset whose column collects the most steps beyond what chance gives (tot/b) wins;
+     a divisor of the true size scores a little lower, a multiple scores about half */
+  const grid=(pr,only)=>{const {P,lo,hi}=pr;const ex=[];let top=null;
+    for(let b=only||4;b<=(only||64);b++){const R=new Float64Array(b);let tot=0;for(let k=lo;k<hi;k++){R[k%b]+=P[k];tot+=P[k]}
+      let o=0;for(let r=1;r<b;r++)if(R[r]>R[o])o=r;const e={b,o,x:R[o]-tot/b,hits:R[o],tot};ex[b]=e;if(!top||e.x>top.x)top=e}
+    if(!top)return null;
+    for(let up=true;up;){up=false;for(const k of [2,3]){const m=ex[top.b*k];if(m&&m.o%top.b===top.o&&m.x>=top.x*.9){top=m;up=true;break}}}
+    return top.x>=Math.max(20,4*Math.sqrt(top.tot/top.b))?top:null};
+  const ph=prof(true),pv=prof(false);let gx=grid(ph),gy=grid(pv);
+  if(gx&&!gy)gy=grid(pv,gx.b);if(gy&&!gx)gx=grid(ph,gy.b);
+  if(!gx||!gy)return {none:true};
+  const b=gx.b,bh=gy.b,cx0=gx.o%b-(gx.o%b?b:0),cy0=gy.o%bh-(gy.o%bh?bh:0),gw=Math.ceil((W-cx0)/b),gh=Math.ceil((H-cy0)/bh),N=gw*gh;
+  /* per cell: average colour, how flat the inside is, and the size of the step at its right and bottom edges */
+  const sum=new Float64Array(N*4),cnt=new Float64Array(N),dev=new Float64Array(N),dn=new Float64Array(N),idf=new Float64Array(N),ni=new Float64Array(N),er=new Float64Array(N),eb=new Float64Array(N);
+  const ring=b>=5&&bh>=5?1:0;
+  for(let y=0;y<H;y++){const cj=Math.floor((y-cy0)/bh),row=cj*gw,r=y*W;for(let x=0;x<W;x++){const ci=Math.floor((x-cx0)/b),k=row+ci,j=(r+x)*4;sum[k*4]+=d[j];sum[k*4+1]+=d[j+1];sum[k*4+2]+=d[j+2];sum[k*4+3]+=L[r+x];cnt[k]++}}
+  for(let k=0;k<N;k++)sum[k*4+3]/=cnt[k];
+  for(let y=0;y<H;y++){const cj=Math.floor((y-cy0)/bh),yy=y-cy0-cj*bh,inY=yy>=ring&&yy<bh-ring,r=y*W;
+    for(let x=0;x<W;x++){const ci=Math.floor((x-cx0)/b),xx=x-cx0-ci*b,k=cj*gw+ci,l=L[r+x];
+      if(inY&&xx>=ring&&xx<b-ring){dev[k]+=Math.abs(l-sum[k*4+3]);dn[k]++;if(xx<b-ring-1&&x+1<W){idf[k]+=Math.abs(L[r+x+1]-l);ni[k]++}}
+      if(xx===b-1&&x+1<W)er[k]+=Math.abs(L[r+x+1]-l)/bh;
+      if(yy===bh-1&&y+1<H)eb[k]+=Math.abs(L[r+W+x]-l)/b}}
+  const flat=new Uint8Array(N),M=new Uint8Array(N);
+  for(let k=0;k<N;k++){const md=dn[k]?dev[k]/dn[k]:99,id=ni[k]?idf[k]/ni[k]:0;flat[k]=dn[k]>0&&md<=3&&id<=2.5?1:0;idf[k]=id}
+  const step=(e,k,k2)=>e>=3&&e>=3*Math.max(idf[k],idf[k2])+2;
+  for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const k=j*gw+i;if(!flat[k])continue;
+    /* two or more sharp edges against flat neighbours: a plain area next to a mosaic has only one, so it is left alone */
+    const n=(i+1<gw&&flat[k+1]&&step(er[k],k,k+1))+(i>0&&flat[k-1]&&step(er[k-1],k,k-1))+(j+1<gh&&flat[k+gw]&&step(eb[k],k,k+gw))+(j>0&&flat[k-gw]&&step(eb[k-gw],k,k-gw));if(n>=2)M[k]=1}
+  for(let it=0;it<3;it++)for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const k=j*gw+i;if(M[k]||!flat[k])continue;
+    const n=(i>0&&M[k-1])+(i+1<gw&&M[k+1])+(j>0&&M[k-gw])+(j+1<gh&&M[k+gw]);if(n>=2)M[k]=1}
+  const seen=new Uint8Array(N);let count=0;
+  for(let k=0;k<N;k++){if(!M[k]||seen[k])continue;const comp=[k];seen[k]=1;for(let h=0;h<comp.length;h++){const c0=comp[h],i=c0%gw,j=(c0-i)/gw;
+      for(const [ok,n] of [[i>0,c0-1],[i+1<gw,c0+1],[j>0,c0-gw],[j+1<gh,c0+gw]])if(ok&&M[n]&&!seen[n]){seen[n]=1;comp.push(n)}}
+    if(comp.length<6)for(const c0 of comp)M[c0]=0;else count+=comp.length}
+  if(!count)return {none:true,b,bh};
+  const G=new Uint8Array(N*4);for(let k=0;k<N;k++){G[k*4]=Math.round(sum[k*4]/cnt[k]);G[k*4+1]=Math.round(sum[k*4+1]/cnt[k]);G[k*4+2]=Math.round(sum[k*4+2]/cnt[k]);G[k*4+3]=M[k]?255:0}
+  return {b,bh,ox:cx0,oy:cy0,gw,gh,G,count};
+}
+function mzInfo(){const r=S.im&&MZ.res.get(S.im.src),e=$('mzInfo');
+  e.textContent=!adj.mz?'':MZ.busy?'กำลังหาโมเสก…':!r?'':r.none?'ยังไม่พบโมเสกในส่วนที่ดูอยู่ ลองซูมไปที่โมเสกแล้วกดค้นหาใหม่':`พบโมเสกช่องละ ${r.b}×${r.bh} px จำนวน ${r.count.toLocaleString('th-TH')} ช่อง`}
+function mzRun(force){
+  if(!S.im||MZ.busy)return;const key=S.im.src;if(!force&&MZ.res.has(key))return;
+  if(GLS.bigKey===key||GLS.failed){toast('รูปนี้ใช้การประมวลผลด้วยการ์ดจอไม่ได้');return}
+  MZ.busy=true;mzInfo();aiStatus('กำลังหาโมเสก…',true);
+  setTimeout(()=>{let r;try{r=mzDetect()}catch(e){console.warn(e);r={none:true}}MZ.busy=false;
+    if(!S.im||S.im.src!==key){mzInfo();return}
+    r.id=++MZ.n;MZ.res.delete(key);MZ.res.set(key,r);while(MZ.res.size>8)MZ.res.delete(MZ.res.keys().next().value);
+    mzInfo();aiStatus(r.none?'':'พบโมเสกแล้ว');if(r.none)toast('ไม่พบโมเสกในส่วนที่กำลังดู ลองซูมไปที่โมเสกแล้วกด "ค้นหาโมเสกใหม่"');sharpen()},30);
+}
+const mzCur=()=>{if(!adj.mz||!S.im)return null;const r=MZ.res.get(S.im.src);return r&&!r.none?r:null};
+function setMz(on,say){adj.mz=on?1:0;syncSliders();saveAdj();if(on&&S.im&&!MZ.res.has(S.im.src))mzRun();mzInfo();if(say)toast(on?'เปิดทำให้โมเสกเนียน':'ปิดทำให้โมเสกเนียน')}
+
+/* ---------- find the blur automatically, from the part of the photo on screen ----------
+   camera shake: blur flattens detail along one direction (directional gradient energy is lowest there) and the
+   length shows up as a dip in the autocorrelation of the derivative along it;
+   lens blur: edge sharpness compared with a re-blurred copy (gradient ratio) gives the blur width. */
+function blurEstimate(){
+  const v=visRect()||{x:0,y:0,w:S.w,h:S.h},N=640,w=Math.min(N,S.w),h=Math.min(N,S.h);
+  const x0=Math.round(Math.max(0,Math.min(S.w-w,v.x+v.w/2-w/2))),y0=Math.round(Math.max(0,Math.min(S.h-h,v.y+v.h/2-h/2)));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(S.im,x0,y0,w,h,0,0,w,h);
+  const px=g.getImageData(0,0,w,h).data,L=new Float32Array(w*h);for(let i=0;i<w*h;i++)L[i]=(px[i*4]*.299+px[i*4+1]*.587+px[i*4+2]*.114)/255;
+  const grad=Y=>{const gx=new Float32Array(w*h),gy=new Float32Array(w*h);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;gx[i]=(Y[i+1]-Y[i-1])/2;gy[i]=(Y[i+w]-Y[i-w])/2}return [gx,gy]};
+  const [gx,gy]=grad(L);
+  /* direction */
+  let best=1e9,worst=0,th=0;for(let a=0;a<180;a+=3){const c1=Math.cos(a*Math.PI/180),s1=Math.sin(a*Math.PI/180);let e=0;
+    for(let y=3;y<h-3;y+=2)for(let x=3;x<w-3;x+=2){const i=y*w+x,d=c1*gx[i]+s1*gy[i];e+=d*d}if(e<best){best=e;th=a}if(e>worst)worst=e}
+  const aniso=worst/Math.max(best,1e-12);
+  /* length along that direction */
+  const c1=Math.cos(th*Math.PI/180),s1=Math.sin(th*Math.PI/180),D=new Float32Array(w*h);let mu=0,cnt=0;
+  for(let i=0;i<w*h;i++){D[i]=c1*gx[i]+s1*gy[i];mu+=D[i];cnt++}mu/=cnt;for(let i=0;i<w*h;i++)D[i]-=mu;
+  const M=62,at=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,i=yi*w+xi;return (D[i]*(1-fx)+D[i+1]*fx)*(1-fy)+(D[i+w]*(1-fx)+D[i+w+1]*fx)*fy};
+  let e0=0;for(let y=M;y<h-M;y+=2)for(let x=M;x<w-M;x+=2){const d=D[y*w+x];e0+=d*d}
+  let len=0,acMin=0;if(w>2*M+8&&h>2*M+8&&e0>0)for(let l=1;l<=60;l++){let s=0;for(let y=M;y<h-M;y+=2)for(let x=M;x<w-M;x+=2)s+=D[y*w+x]*at(x+l*c1,y+l*s1);s/=e0;if(s<acMin){acMin=s;len=l}}
+  /* lens blur width */
+  const B=new Float32Array(w*h),Tm=new Float32Array(w*h),k=[.00443,.05399,.24197,.39894,.24197,.05399,.00443],ks=k.reduce((a,b)=>a+b);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let a=0;for(let j=-3;j<=3;j++)a+=L[y*w+Math.max(0,Math.min(w-1,x+j))]*k[j+3];Tm[y*w+x]=a/ks}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let a=0;for(let j=-3;j<=3;j++)a+=Tm[Math.max(0,Math.min(h-1,y+j))*w+x]*k[j+3];B[y*w+x]=a/ks}
+  const [bx,by]=grad(B),mag=new Float32Array(w*h);for(let i=0;i<w*h;i++)mag[i]=Math.hypot(gx[i],gy[i]);
+  const sorted=Float32Array.from(mag).sort(),thr=sorted[Math.floor(sorted.length*.97)];const sig=[];
+  for(let y=8;y<h-8;y++)for(let x=8;x<w-8;x++){const i=y*w+x,m=mag[i];if(m<=thr||m<=.004)continue;
+    const a=Math.round(Math.atan2(gy[i],gx[i])/(Math.PI/4));const o=[[1,0],[1,1],[0,1],[-1,1]][((a%4)+4)%4],j=o[1]*w+o[0];if(m<mag[i+j]||m<mag[i-j])continue;
+    const R=m/Math.max(Math.hypot(bx[i],by[i]),1e-6);if(R>1.01)sig.push(1/Math.sqrt(R*R-1))}
+  sig.sort((a,b)=>a-b);const sd=sig.length>=20?sig[sig.length>>1]:0;
+  return {aniso,angle:(180-th)%180,len,acMin,sigma:sd,edges:sig.length};
+}
+function autoBlur(){
+  if(!S.im){return}
+  if(GLS.bigKey===S.im.src||GLS.failed){toast('รูปนี้แก้เบลอด้วยการ์ดจอไม่ได้');return}
+  let r;try{r=blurEstimate()}catch(e){console.warn(e);toast('วิเคราะห์ความเบลอไม่ได้');return}
+  const base={dn:adj.dm>0?adj.dn:DEF.dn,dz:adj.dm>0?adj.dz:DEF.dz};
+  if(r.aniso>2.3&&r.len>=3&&r.acMin<-.08){Object.assign(adj,base,{dm:2,da:Math.round(r.angle),ds:dVal(r.len*.9)});toast(`พบภาพสั่น ยาวประมาณ ${dPx(adj.ds).toFixed(1)} px ทิศ ${adj.da}°`)}
+  else if(r.edges<20){toast('ส่วนนี้ไม่มีขอบชัดพอให้วิเคราะห์ ลองเลื่อนไปส่วนที่มีรายละเอียด');return}
+  else if(r.sigma<.75){Object.assign(adj,base,{dm:1,ds:dVal(1.2),dn:Math.min(base.dn,40)});toast('ส่วนนี้ค่อนข้างคมอยู่แล้ว ตั้งค่าแบบเบา ๆ ให้')}
+  else{const px=Math.max(.8,Math.min(20,r.sigma*1.5));Object.assign(adj,base,{dm:1,ds:dVal(px)});toast(`พบโฟกัสเบลอ ขนาดประมาณ ${dPx(adj.ds).toFixed(1)} px`)}
+  if(adj.dm)EN.lastDm=adj.dm;syncSliders();saveAdj();
+}
+
+/* ---------- AI detail (ESRGAN-slim, 4x) on the part of the photo that is on screen; runs on this computer, nothing is uploaded ---------- */
+function loadScript(u){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function aiStatus(t,keep){const e=$('aist');clearTimeout(aiStatus.t);e.hidden=!t;e.textContent=t||'';if(t&&!keep)aiStatus.t=setTimeout(()=>e.hidden=true,1600)}
+async function aiLoad(){if(AI.model)return;if(!AI.loading)AI.loading=(async()=>{
+  const cdn='https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js';
+  if(!window.tf){try{await loadScript('ai/tf.min.js')}catch(_){await loadScript(cdn)}}
+  try{await tf.setBackend('webgl')}catch(_){}await tf.ready();tf.env().set('WEBGL_DELETE_TEXTURE_THRESHOLD',256*1024*1024);
+  /* model and weights travel in one JSON file (weights as base64) */
+  const r=await fetch(new URL('ai/x4/esrgan-slim-x4.json',document.baseURI).href);if(!r.ok)throw new Error('model '+r.status);const m=await r.json();
+  const bin=atob(m.weightData),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
+  AI.model=await tf.loadLayersModel(tf.io.fromMemory({modelTopology:m.modelTopology,weightSpecs:m.weightSpecs,weightData:buf.buffer,format:m.format}));
+  tf.tidy(()=>AI.model.predict(tf.zeros([1,16,16,3])));
+})().catch(e=>{AI.loading=null;throw e});return AI.loading}
+function visRect(){
+  const d=S.s,a=S.rot*Math.PI/180,c=Math.cos(a),s=Math.sin(a),W=stage.clientWidth,H=stage.clientHeight;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const [px,py] of [[0,0],[W,0],[0,H],[W,H]]){const qx=(px-S.tx)/d-S.w/2,qy=(py-S.ty)/d-S.h/2;let rx=c*qx+s*qy;const ry=-s*qx+c*qy;rx*=S.flip;const ux=rx+S.w/2,uy=ry+S.h/2;x0=Math.min(x0,ux);y0=Math.min(y0,uy);x1=Math.max(x1,ux);y1=Math.max(y1,uy)}
+  x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(S.w,Math.ceil(x1));y1=Math.min(S.h,Math.ceil(y1));
+  return x1>x0&&y1>y0?{x:x0,y:y0,w:x1-x0,h:y1-y0}:null}
+function aiMaybe(){clearTimeout(AI.t);if(!AI.on||AI.err||GLS.mode!=='view')return;AI.t=setTimeout(aiGo,350)}
+const AIMAX=420000;
+const aiSig=()=>GLS.key+'|'+(enhOn()?enSig():'');
+/* with restoration on, the AI works on the restored pixels, so it waits for them */
+const aiSrc=()=>{if(!enhOn())return null;const D=EN.disp;return EN.done&&D&&D.sig===enSig()&&D.q===1?D:false};
+async function aiGo(){
+  if(GLS.mode!=='view'||!S.im||!AI.on)return;if(S.s*dpr()<2)return;
+  const v=visRect();if(!v)return;const R=AI.reg;
+  if(AI.tex&&AI.key===aiSig()&&R&&v.x>=R.x&&v.y>=R.y&&v.x+v.w<=R.x+R.w&&v.y+v.h<=R.y+R.h)return;
+  const D=aiSrc();if(D===false)return;
+  const lo=D?[D.x,D.y,D.x+D.pw,D.y+D.ph]:[0,0,S.w,S.h];
+  let m=Math.round(Math.max(v.w,v.h)*.3)+8,x,y,x2,y2;
+  for(;;){x=Math.max(lo[0],Math.floor(v.x-m));y=Math.max(lo[1],Math.floor(v.y-m));x2=Math.min(lo[2],Math.ceil(v.x+v.w+m));y2=Math.min(lo[3],Math.ceil(v.y+v.h+m));if((x2-x)*(y2-y)<=AIMAX||m===0)break;m=Math.floor(m/2)}
+  if(x2<=x||y2<=y)return;
+  if((x2-x)*(y2-y)>AIMAX){aiStatus('ซูมเข้าอีกนิดเพื่อให้ AI เพิ่มรายละเอียด');return}
+  if((x2-x)*4>GLS.max||(y2-y)*4>GLS.max)return;
+  const t=++AI.tok,key=aiSig();aiStatus('AI กำลังเตรียม…',true);
+  try{
+    await aiLoad();if(t!==AI.tok)return;
+    const out=await aiRun(x,y,x2-x,y2-y,t,D);if(!out||t!==AI.tok||key!==aiSig())return;
+    const gl=GLS.gl;if(!gl)return;if(AI.tex)gl.deleteTexture(AI.tex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);AI.tex=mkTex(gl,(x2-x)*4,(y2-y)*4,out);
+    AI.reg={x,y,w:x2-x,h:y2-y};AI.key=key;viewPaint();aiStatus('AI เพิ่มรายละเอียดแล้ว');
+  }catch(e){console.warn(e);if(t===AI.tok){AI.err=true;aiStatus('');toast(location.protocol==='file:'?'AI ใช้ได้เมื่อเปิดผ่าน Gallery.bat หรือหน้าเว็บ ตอนนี้ใช้การขยายแบบนุ่มเนียนแทน':'AI ใช้งานไม่ได้บนเครื่องนี้ ใช้การขยายแบบนุ่มเนียนแทน')}}
+}
+/* every tile is the same size (96 px plus an 8 px border of real neighbouring pixels, edges repeated at the photo's border),
+   so the graphics card reuses its buffers and the AI never sees a hard cut at a tile edge */
+async function aiRun(x0,y0,w0,h0,t,D){
+  const T=96,P=8,N=T+2*P,nx=Math.ceil(w0/T),ny=Math.ceil(h0/T),lo=D?[D.x,D.y,D.x+D.pw,D.y+D.ph]:[0,0,S.w,S.h];
+  const sx0=Math.max(lo[0],x0-P),sy0=Math.max(lo[1],y0-P),sx1=Math.min(lo[2],x0+w0+P),sy1=Math.min(lo[3],y0+h0+P);
+  const c=document.createElement('canvas');c.width=sx1-sx0;c.height=sy1-sy0;
+  if(D){const gl=GLS.gl,buf=new Uint8ClampedArray(c.width*c.height*4);gl.bindFramebuffer(gl.FRAMEBUFFER,D.fb);gl.readPixels(sx0-D.x,sy0-D.y,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,buf);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    for(let i=3;i<buf.length;i+=4)buf[i]=255;c.getContext('2d').putImageData(new ImageData(buf,c.width,c.height),0,0)}
+  else c.getContext('2d').drawImage(S.im,sx0,sy0,c.width,c.height,0,0,c.width,c.height);
+  const pl=P-(x0-sx0),pt=P-(y0-sy0),pr=nx*T+2*P-c.width-pl,pb=ny*T+2*P-c.height-pt;
+  const input=tf.tidy(()=>{let x=tf.browser.fromPixels(c).toFloat();
+    const rep=(x,ax,first,n)=>{if(n<=0)return x;const b=[0,0,0],sz=[-1,-1,-1];sz[ax]=1;if(!first)b[ax]=x.shape[ax]-1;const reps=[1,1,1];reps[ax]=n;const e=tf.tile(x.slice(b,sz),reps);return tf.concat(first?[e,x]:[x,e],ax)};
+    x=rep(x,1,true,pl);x=rep(x,1,false,pr);x=rep(x,0,true,pt);x=rep(x,0,false,pb);return x});
+  const OW=w0*4,out=new Uint8Array(OW*h0*4*4);
+  const tiles=[];for(let ty=0;ty<ny;ty++)for(let tx=0;tx<nx;tx++)tiles.push([tx*T,ty*T]);
+  try{
+    for(let k=0;k<tiles.length;k++){
+      if(t!==AI.tok)return null;const [tx,ty]=tiles[k];
+      const res=tf.tidy(()=>AI.model.predict(input.slice([ty,tx,0],[N,N,3]).expandDims(0)).squeeze([0]).clipByValue(0,255));
+      const data=await res.data();res.dispose();
+      const pw=N*4,cx=P*4,cy=P*4,cw=Math.min(T,w0-tx)*4,chh=Math.min(T,h0-ty)*4;
+      for(let yy=0;yy<chh;yy++){let si=((cy+yy)*pw+cx)*3,di=((ty*4+yy)*OW+tx*4)*4;for(let xx=0;xx<cw;xx++){out[di]=data[si];out[di+1]=data[si+1];out[di+2]=data[si+2];out[di+3]=255;si+=3;di+=4}}
+      aiStatus(`AI กำลังเพิ่มรายละเอียด… ${Math.round((k+1)/tiles.length*100)}%`,true);
+      await new Promise(r=>setTimeout(r,0));
+    }
+  }finally{input.dispose()}
+  return out;
+}
+
+const uiA=$('uiA');function setUiA(v){uiA.value=v;viewer.style.setProperty('--ui',(v/100).toFixed(2));$('o-uiA').textContent=v+'%';uiA.style.setProperty('--p',(v/95*100)+'%')}
+setUiA(store.get('uiA',30));uiA.addEventListener('input',()=>{setUiA(+uiA.value);store.set('uiA',+uiA.value)});
+function setSmooth(on,say){VIEW.smooth=on;store.set('smooth',on);document.querySelectorAll('[data-zm]').forEach(b=>b.classList.toggle('on',(b.dataset.zm==='smooth')===on));draw();refresh();if(say)toast(on?'ขยายแบบนุ่มเนียน':'ขยายแบบพิกเซล (สำหรับตรวจ)')}
+function setAI(on,say){AI.on=on;AI.err=false;store.set('ai',on);$('aiOn').checked=on;if(on)aiMaybe();else{AI.tok++;aiStatus('')}if(GLS.mode==='view')viewPaint();if(say)toast(on?'เปิด AI เพิ่มรายละเอียด':'ปิด AI เพิ่มรายละเอียด')}
+document.querySelectorAll('[data-zm]').forEach(b=>b.onclick=()=>setSmooth(b.dataset.zm==='smooth',true));
+$('aiOn').onchange=()=>setAI($('aiOn').checked,true);
+document.querySelectorAll('[data-zm]').forEach(b=>b.classList.toggle('on',(b.dataset.zm==='smooth')===VIEW.smooth));$('aiOn').checked=AI.on;
+const dpr=()=>window.devicePixelRatio||1,ZMAX=()=>1000/dpr();
+/* positions snap to whole screen pixels, so 1:1 shows every image pixel exactly */
+function draw(){const d=dpr(),X=Math.round(S.tx*d)/d,Y=Math.round(S.ty*d)/d;
+  img.style.transform=`translate(${X}px,${Y}px) scale(${S.s}) translate(${S.w/2}px,${S.h/2}px) rotate(${S.rot}deg) scaleX(${S.flip}) translate(${-S.w/2}px,${-S.h/2}px)`;
+  const kd=S.s*d;
+  if(GLS.mode==='view'){if(!GLS.vraf)GLS.vraf=requestAnimationFrame(()=>{GLS.vraf=0;viewPaint()});enCheck(false);aiMaybe()}
+  if(S.im&&!viewer.hidden&&wantMode()!==GLS.mode&&!comparing)refresh();
+  img.classList.toggle('px',!VIEW.smooth&&kd>=3);
+  const z=kd<10?Math.round(kd*100)+'%':'×'+(kd<100?kd.toFixed(1):Math.round(kd));$('zoomv').textContent=z;$('hZoom').textContent=z}
+/* the picture fills the whole window; "fit" keeps it between the see-through top bar and thumbnail strip */
+function vbox(){const im=imm,t=im?0:$('vbar').offsetHeight,b=im?0:$('strip').offsetHeight;viewer.style.setProperty('--tb',t+'px');viewer.style.setProperty('--sb',b+'px');return {y:t,w:stage.clientWidth,h:Math.max(50,stage.clientHeight-t-b)}}
+function fitScale(){const r=S.rot%180!==0,ew=r?S.h:S.w,eh=r?S.w:S.h;if(!ew)return 1;const B=vbox();return Math.min((B.w-24)/ew,(B.h-24)/eh,1/dpr())}
+function fit(){S.fit=true;S.s=fitScale();const B=vbox();S.tx=(B.w-S.s*S.w)/2;S.ty=B.y+(B.h-S.s*S.h)/2;draw()}
+function zoomAt(ns,px,py){if(!S.w)return;ns=Math.max(.02,Math.min(ZMAX(),ns));if(px==null){const B=vbox();px=B.w/2;py=B.y+B.h/2}S.tx=px-(px-S.tx)*ns/S.s;S.ty=py-(py-S.ty)*ns/S.s;S.s=ns;S.fit=false;draw()}
+const stageRO=new ResizeObserver(()=>{if(viewer.hidden)return;vbox();if(S.fit&&S.w)fit()});stageRO.observe(stage);stageRO.observe($('vbar'));stageRO.observe($('strip'));
+
+const vcache=new Map();let vtok=0;
+function preload(i){const n=G.items.length;if(!n)return;i=(i+n)%n;if(vcache.has(i))return;const im=new Image();im.decoding='async';im.src=src.img(G.items[i]);
+  vcache.set(i,(im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>im));
+  if(vcache.size>7)for(const k of [...vcache.keys()]){const dd=Math.min(Math.abs(k-S.i),n-Math.abs(k-S.i));if(dd>2)vcache.delete(k)}}
+async function show(i){
+  const n=G.items.length;if(!n)return;i=(i+n)%n;const t=++vtok;const it=G.items[i];
+  if(!$('keep').checked){saveAdj();adj={...DEF,...(perImg.get(it.path)||{})};syncSliders()}
+  S.i=i;$('vName').textContent=it.name;$('vCount').textContent=$('hCount').textContent=`${i+1} / ${n}`;
+  document.querySelectorAll('#strip .t.cur').forEach(e=>e.classList.remove('cur'));
+  const th=$('strip').children[i];if(th){th.classList.add('cur');th.scrollIntoView({block:'nearest',inline:'center'})}
+  preload(i);const im=await vcache.get(i);if(t!==vtok)return;
+  const ok=im.naturalWidth>0;$('verr').hidden=ok;showSharp(false);
+  S.rot=0;S.flip=1;S.w=ok?im.naturalWidth:0;S.h=ok?im.naturalHeight:0;S.im=ok?im:null;S.jpg=/\.(jpe?g|jfif|jpe)$/i.test(it.name);AI.tok++;AI.reg=null;AI.key=null;EN.tok++;EN.disp=null;EN.cur=null;EN.sig='';GLS.mode='';aiStatus('');
+  if(ok){img.src=im.src;img.hidden=false;fit()}else{img.hidden=true;img.removeAttribute('src')}
+  if(ok&&adj.mz)mzRun();mzInfo();dbInfo();if(ok&&S.jpg&&DB.on)setTimeout(()=>{if(S.im===im)dbCur()},60);
+  sharpen();
+  const dt=it.mtime?new Date(it.mtime*1000).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'';
+  $('info').textContent=[it.name,ok?`${S.w}×${S.h}`:'',it.size?size(it.size):'',dt,src.sample?'รูปตัวอย่าง':''].filter(Boolean).join('  ·  ');
+  preload(i+1);preload(i-1);preload(i+2);
+}
+function openViewer(i){
+  vcache.clear();viewer.hidden=false;document.body.classList.add('viewing');document.querySelector('.app').inert=true;try{getSelection().removeAllRanges()}catch(_){}
+  $('strip').innerHTML=G.items.map((x,j)=>`<button class="t" data-i="${j}" title="${esc(x.name)}"><img alt=""></button>`).join('');
+  $('strip').querySelectorAll('.t').forEach(el=>watch(el,itemSpec(G.items[+el.dataset.i]),sio));
+  if(innerWidth<600&&!openViewer.once)setAdj(false);openViewer.once=1;
+  show(i);
+}
+function closeViewer(){
+  if(imm)setImm(false);stopPlay();$('help').hidden=true;viewer.hidden=true;document.body.classList.remove('viewing');document.querySelector('.app').inert=false;vtok++;img.removeAttribute('src');S.im=null;showSharp(false);glFree();
+  sio.disconnect();$('strip').innerHTML='';vcache.clear();
+  const t=tiles.querySelector(`[data-i="${S.i}"]`);if(t){t.focus({preventScroll:true});t.scrollIntoView({block:'nearest'})}
+}
+$('strip').onclick=e=>{const t=e.target.closest('.t');if(t)show(+t.dataset.i)};
+const next=()=>show(S.i+1),prev=()=>show(S.i-1);
+const rotate=()=>{S.rot=(S.rot+90)%360;fit()},flipH=()=>{S.flip*=-1;draw()};
+$('next').onclick=$('bNext').onclick=next;$('prev').onclick=$('bPrev').onclick=prev;$('vClose').onclick=closeViewer;
+$('zIn').onclick=()=>zoomAt(S.s*1.25);$('zOut').onclick=()=>zoomAt(S.s/1.25);$('zFit').onclick=fit;$('z100').onclick=()=>zoomAt(1/dpr());
+$('rot').onclick=rotate;$('flip').onclick=flipH;
+function setAdj(on){$('adj').hidden=!on;viewer.classList.toggle('adjopen',on);$('bAdj').classList.toggle('on',on);$('hAdj').classList.toggle('on',on)}
+$('bAdj').onclick=()=>setAdj($('adj').hidden);
+function stopPlay(){clearInterval(S.play);S.play=null;$('bPlay').classList.remove('on');$('hPlay').classList.remove('on')}
+function togglePlay(){if(S.play)return stopPlay();S.play=setInterval(next,3000);$('bPlay').classList.add('on');$('hPlay').classList.add('on');toast('สไลด์โชว์ ทุก 3 วินาที')}
+$('bPlay').onclick=togglePlay;
+
+/* full screen: only the photo is left; a small control bar appears when the mouse moves or the screen is tapped */
+let imm=false,fsReq=false,hudT=0,hudHover=false,adjWas=null;
+function setImm(on,fs){
+  if(on===imm)return;imm=on;viewer.classList.toggle('imm',on);vbox();if(S.fit&&S.w)fit();
+  if(on){adjWas=!$('adj').hidden;setAdj(false);if(fs)goFs();pokeHud()}
+  else{setAdj(!!adjWas);adjWas=null;clearTimeout(hudT);viewer.classList.remove('show','idle');const f=fsReq;fsReq=false;if(f&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+}
+function goFs(){fsReq=true;const no=()=>{fsReq=false;toast('หน้านี้เต็มจอจริงไม่ได้ จึงซ่อนเมนูให้แทน (กด F11 เพื่อเต็มจอทั้งเบราว์เซอร์)')};
+  try{const r=document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(no)}catch(_){no()}}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&fsReq){fsReq=false;if(imm)setImm(false)}});
+const toggleFs=()=>setImm(!imm,true),toggleMenus=()=>setImm(!imm,false);
+$('fs').onclick=toggleFs;
+function pokeHud(){if(!imm)return;viewer.classList.add('show');viewer.classList.remove('idle');clearTimeout(hudT);
+  hudT=setTimeout(()=>{if(hudHover)return;viewer.classList.remove('show');viewer.classList.add('idle')},2500)}
+viewer.addEventListener('mousemove',pokeHud);
+$('hud').addEventListener('mouseenter',()=>{hudHover=true});$('hud').addEventListener('mouseleave',()=>{hudHover=false;pokeHud()});
+$('hud').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;
+  ({prev,next,play:togglePlay,zout:()=>zoomAt(S.s/1.25),zin:()=>zoomAt(S.s*1.25),fit,rot:rotate,adj:()=>setAdj($('adj').hidden),help:()=>{$('help').hidden=false},exit:()=>setImm(false)})[b.dataset.a]();pokeHud()};
+$('helpBtn').onclick=()=>{$('help').hidden=false};$('helpClose').onclick=()=>{$('help').hidden=true};
+$('help').onclick=e=>{if(e.target===$('help'))$('help').hidden=true};
+
+stage.addEventListener('wheel',e=>{if(!S.w)return;e.preventDefault();const r=stage.getBoundingClientRect();zoomAt(S.s*Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.0018)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+stage.addEventListener('dblclick',e=>{if(e.target.closest('.nav'))return;const r=stage.getBoundingClientRect();S.fit?zoomAt(1/dpr(),e.clientX-r.left,e.clientY-r.top):fit()});
+const pts=new Map();let pinch=null,start=null,raf=0;
+const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('.nav')||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:S.s}}else{start={x:e.clientX,y:e.clientY,tx:S.tx,ty:S.ty,fit:S.fit,t:Date.now()};stage.classList.add('drag')}
+  if($('cmp').checked&&e.pointerType==='mouse'){comparing=true;applyFilter()}});
+stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const r=stage.getBoundingClientRect();
+  if(pinch&&pts.size===2){const [a,b]=[...pts.values()];const ns=Math.max(.02,Math.min(ZMAX(),pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));const cx=(a.x+b.x)/2-r.left,cy=(a.y+b.y)/2-r.top;S.tx=cx-(cx-S.tx)*ns/S.s;S.ty=cy-(cy-S.ty)*ns/S.s;S.s=ns;S.fit=false;schedule()}
+  else if(start&&!(start.fit&&e.pointerType!=='mouse')){S.tx=start.tx+e.clientX-start.x;S.ty=start.ty+e.clientY-start.y;if(Math.abs(e.clientX-start.x)+Math.abs(e.clientY-start.y)>3)S.fit=false;schedule()}});
+function pup(e){if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);stage.classList.remove('drag');if(comparing){comparing=false;applyFilter()}
+  if(start&&!pinch&&e.pointerType!=='mouse'){const dx=e.clientX-start.x,dy=e.clientY-start.y,dt=Date.now()-start.t;
+    if(start.fit&&Math.abs(dx)>50&&dt<600)dx<0?next():prev();
+    else if(imm&&Math.hypot(dx,dy)<10&&dt<350){if(viewer.classList.contains('show')){clearTimeout(hudT);viewer.classList.remove('show')}else pokeHud()}}
+  if(pts.size<2)pinch=null;if(!pts.size)start=null}
+stage.addEventListener('pointerup',pup);
+stage.addEventListener('lostpointercapture',e=>{if(pts.has(e.pointerId))pup(e)});
+addEventListener('dragstart',e=>{if(!viewer.hidden||e.target.closest&&e.target.closest('.t'))e.preventDefault()},true);
+viewer.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.closest('input'))e.preventDefault()});stage.addEventListener('pointercancel',pup);
+
+
+/* ---------- mouse side buttons, media/macro keys, and buttons the user assigns ---------- */
+const DEFK={BrowserBack:'prev',BrowserForward:'next',MediaTrackPrevious:'prev',MediaTrackNext:'next'},DEFM={3:'prev',4:'next'};
+let binds=store.get('binds',{});let capturing=null;
+const keyName=b=>b.t==='m'?({1:'เมาส์ปุ่มกลาง',2:'เมาส์ปุ่มขวา',3:'เมาส์ปุ่ม 4',4:'เมาส์ปุ่ม 5'}[b.b]||'เมาส์ปุ่ม '+(b.b+1))
+  :[b.ctrl&&'Ctrl',b.alt&&'Alt',b.shift&&'Shift',b.meta&&'Win',b.c.replace(/^Key|^Digit/,'').replace(/^Numpad/,'Num ')].filter(Boolean).join(' + ');
+function showBinds(){for(const a of ['prev','next']){const el=$('bd-'+a);el.classList.toggle('wait',capturing===a);el.textContent=capturing===a?'กดปุ่มที่ต้องการ…':binds[a]?keyName(binds[a]):'ยังไม่ได้ตั้ง'}}
+function setBind(a,b){binds={...binds};if(b)binds[a]=b;else delete binds[a];store.set('binds',binds);capturing=null;showBinds();if(b)toast(`${a==='prev'?'รูปก่อนหน้า':'รูปถัดไป'} = ${keyName(b)}`)}
+document.querySelectorAll('[data-bind]').forEach(x=>x.onclick=()=>{capturing=x.dataset.bind;showBinds()});
+document.querySelectorAll('[data-clear]').forEach(x=>x.onclick=()=>setBind(x.dataset.clear,null));
+showBinds();
+const sameKey=(b,e)=>b&&b.t==='k'&&b.c===e.code&&!!b.ctrl===e.ctrlKey&&!!b.alt===e.altKey&&!!b.shift===e.shiftKey&&!!b.meta===e.metaKey;
+function keyAction(e){for(const a of ['prev','next'])if(sameKey(binds[a],e))return a;return DEFK[e.code]||null}
+function mouseAction(e){if(e.button<1)return null;for(const a of ['prev','next']){const b=binds[a];if(b&&b.t==='m'&&b.b===e.button)return a}return DEFM[e.button]||null}
+function doAction(a){if(!viewer.hidden){if(!$('help').hidden)return;a==='prev'?prev():next();if(imm)pokeHud()}else if(G.data){a==='prev'?back():fwd()}}
+addEventListener('keydown',e=>{
+  if(capturing){e.preventDefault();e.stopImmediatePropagation();if(e.code==='Escape'){capturing=null;showBinds();return}
+    if(/^(Shift|Control|Alt|Meta|OS)/.test(e.code)||!e.code)return;
+    setBind(capturing,{t:'k',c:e.code,ctrl:e.ctrlKey,alt:e.altKey,shift:e.shiftKey,meta:e.metaKey});return}
+  const a=keyAction(e);if(!a)return;
+  const typing=e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]),select');
+  if(typing&&!e.ctrlKey&&!e.altKey&&/^(Key|Digit|Numpad|Space|Backspace|Minus|Equal|Bracket|Semicolon|Quote|Comma|Period|Slash|Backslash|Arrow|Home|End)/.test(e.code))return;
+  e.preventDefault();e.stopImmediatePropagation();doAction(a);
+},true);
+addEventListener('mousedown',e=>{
+  if(capturing&&e.button>0){e.preventDefault();e.stopPropagation();setBind(capturing,{t:'m',b:e.button});capturing='skip';setTimeout(()=>{if(capturing==='skip')capturing=null},400);return}
+  if(mouseAction(e))e.preventDefault();
+},true);
+addEventListener('mouseup',e=>{
+  if(capturing==='skip'){e.preventDefault();e.stopPropagation();capturing=null;return}
+  const a=mouseAction(e);if(!a)return;e.preventDefault();e.stopPropagation();doAction(a);
+},true);
+addEventListener('auxclick',e=>{if(mouseAction(e)||capturing==='skip')e.preventDefault()},true);
+addEventListener('contextmenu',e=>{if(capturing||(binds.prev&&binds.prev.t==='m'&&binds.prev.b===2)||(binds.next&&binds.next.t==='m'&&binds.next.b===2))e.preventDefault()},true);
+/* if a browser still goes Back (some do for mouse button 4), the local app catches it and steps back instead of leaving */
+function trapBack(){try{history.pushState({gal:1},'',location.href);addEventListener('popstate',()=>{history.pushState({gal:1},'',location.href);doAction('prev')})}catch(_){}}
+
+/* ---------- keys: matched by physical key, so they work with a Thai keyboard layout too ---------- */
+addEventListener('keydown',e=>{
+  const k=e.key,c=e.code;
+  if(!viewer.hidden){
+    if(!$('help').hidden){if(c==='Escape'||c==='Slash'||c==='Enter'){e.preventDefault();$('help').hidden=true}return}
+    if(e.target.type==='text')return;
+    if(e.target.type==='range'&&/^(Arrow|Home|End|Page)/.test(c))return;
+    if(e.target.type==='checkbox'&&c==='Space')return;
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(c==='KeyC'){if(!e.repeat){comparing=true;applyFilter()}return}
+    const nudge=(key,dv,lo,hi,label)=>{adj[key]=Math.max(lo,Math.min(hi,adj[key]+dv));syncSliders();saveAdj();toast(label+' '+fmt[key](adj[key]))};
+    const zin=()=>zoomAt(S.s*1.25),zout=()=>zoomAt(S.s/1.25),one=()=>zoomAt(1/dpr());
+    const m={ArrowRight:next,ArrowLeft:prev,PageDown:next,PageUp:prev,Home:()=>show(0),End:()=>show(G.items.length-1),Space:togglePlay,
+      Equal:zin,NumpadAdd:zin,Minus:zout,NumpadSubtract:zout,Digit0:fit,Numpad0:fit,Digit1:one,Numpad1:one,
+      KeyP:()=>setSmooth(!VIEW.smooth,true),KeyI:()=>setAI(!AI.on,true),KeyO:()=>setMz(!adj.mz,true),KeyS:toggleShadow,KeyD:()=>{if(adj.dm){adj.dm=0;syncSliders();saveAdj();toast('ปิดการคืนค่าส่วนที่เบลอ')}else autoBlur()},KeyR:rotate,KeyH:flipH,KeyF:toggleFs,KeyM:toggleMenus,KeyB:()=>setAdj($('adj').hidden),
+      BracketLeft:()=>e.shiftKey?nudge('sh',-20,0,300,'ความคม'):nudge('br',-5,0,200,'ความสว่าง'),
+      BracketRight:()=>e.shiftKey?nudge('sh',20,0,300,'ความคม'):nudge('br',5,0,200,'ความสว่าง'),
+      Backslash:()=>{adj={...DEF};syncSliders();saveAdj();toast('รีเซ็ตการปรับทั้งหมด')},
+      Slash:()=>{$('help').hidden=false},Escape:()=>imm?setImm(false):closeViewer(),Backspace:closeViewer};
+    const fn=m[c];if(fn){e.preventDefault();fn();if(imm)pokeHud()}return;
+  }
+  if(e.altKey&&k==='ArrowLeft'){e.preventDefault();return back()}
+  if(e.altKey&&k==='ArrowRight'){e.preventDefault();return fwd()}
+  if(e.altKey&&k==='ArrowUp'){e.preventDefault();return up()}
+  if((e.ctrlKey||e.metaKey)&&c==='KeyL'){e.preventDefault();$('path').focus();$('path').select();return}
+  if(k==='Escape'){if(document.activeElement===$('path')&&G.data){$('path').value=G.path;$('path').blur()}else if($('q').value){$('q').value='';render()}closeMenu();return}
+  if(e.target.matches('input:not([type=range]):not([type=checkbox]),select'))return;
+  if(k==='Backspace'){e.preventDefault();up()}
+  else if(c==='Slash'){e.preventDefault();$('q').focus()}
+  else if(k.startsWith('Arrow')&&tileNav(e))e.preventDefault();
+});
+addEventListener('keyup',e=>{if(e.code==='KeyC'&&comparing){comparing=false;applyFilter()}});
+
+/* ---------- sample pictures, so the page opens working when no folder is open yet ---------- */
+function scene(n,seed){const W=1600,H=1000,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');let sd=seed*977+13;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+  const P=[['#f6b46b','#e2627a','#3b2a4d','#1c1b2e'],['#9fd8f0','#5aa6c8','#2f6b57','#183b2f'],['#1a2346','#3c3f7a','#141a33','#0a0d1c'],['#ffe6b0','#f39c5a','#7a4b3a','#2e1f1c'],['#d7ecff','#a9c8e8','#6d8bab','#2d3e52']][n];
+  const g=x.createLinearGradient(0,0,0,H*.7);g.addColorStop(0,P[0]);g.addColorStop(1,P[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+  if(n===2){for(let i=0;i<400;i++){x.fillStyle=`rgba(255,255,255,${rnd()*.9})`;x.fillRect(rnd()*W,rnd()*H*.6,rnd()*2.4,rnd()*2.4)}x.fillStyle='#f4f1dc';x.beginPath();x.arc(W*(.55+rnd()*.3),H*.22,60,0,7);x.fill()}
+  else{x.fillStyle='rgba(255,250,230,.85)';x.beginPath();x.arc(W*(.15+rnd()*.7),H*(.22+rnd()*.15),n===3?120:80,0,7);x.fill()}
+  for(let L=0;L<3;L++){x.fillStyle=L===0?P[2]+'aa':L===1?P[2]:P[3];x.beginPath();x.moveTo(0,H);let y=H*(.45+L*.13);x.lineTo(0,y);for(let X=0;X<=W;X+=50){y+=(rnd()-.5)*(90-L*20);y=Math.min(H*.85,Math.max(H*.3,y));x.lineTo(X,y)}x.lineTo(W,H);x.fill()}
+  x.fillStyle='rgba(0,0,0,.25)';for(let i=0;i<60;i++){const tx=rnd()*W,ty=H*.82+rnd()*H*.15,th=40+rnd()*90;x.beginPath();x.moveTo(tx,ty-th);x.lineTo(tx-th*.22,ty);x.lineTo(tx+th*.22,ty);x.fill()}
+  return new Promise(r=>c.toBlob(r,'image/jpeg',.86))}
+async function loadSamples(){
+  const L=[['ภูเขายามเย็น.jpg',0,1],['หิมะเช้ามืด.jpg',4,2],['ทะเลสาบยามสาย.jpg',1,9],['ทริปดอยอินทนนท์/คืนดาวเต็มฟ้า.jpg',2,3],['ทริปดอยอินทนนท์/หุบเขาริมทะเลสาบ.jpg',1,4],['ทริปดอยอินทนนท์/พระอาทิตย์ตก.jpg',0,5],['ทะเลทราย/ทะเลทรายทอง.jpg',3,6],['ทะเลทราย/เนินทรายตอนเช้า.jpg',3,7]];
+  const out=[];for(const [rel,n,s] of L){const b=await scene(n,s);out.push({file:new File([b],rel.split('/').pop(),{type:'image/jpeg',lastModified:Date.now()-s*86400000*3}),rel})}
+  useBrowser(out,'รูปตัวอย่าง',true);
+}
+
+/* ---------- start ---------- */
+/* ---------- automatic update (local app only): the helper program checks GitHub; this shows the state ---------- */
+const UPDS={};
+function updShow(u){Object.assign(UPDS,u);const e=$('updTxt');if(!e)return;$('upd').hidden=false;
+  const st=u.state,cur=`เวอร์ชัน <b>${esc(u.current||'?')}</b>`;
+  $('updAuto').checked=!!u.auto;$('updNow').hidden=st!=='available';$('updCheck').hidden=!u.repo;$('updAuto').parentElement.hidden=!u.repo;
+  e.innerHTML=!u.repo?cur+' (ยังไม่ได้ตั้งที่อัปเดต)':st==='available'?`${cur} · มีเวอร์ชันใหม่ <b>${esc(u.latest)}</b>`
+    :st==='downloading'||st==='installing'?`${cur} · กำลังอัปเดตเป็น ${esc(u.latest||'')}…`:st==='restart'?`${cur} · กำลังเปิดเวอร์ชันใหม่…`
+    :st==='error'?`${cur} · ${esc(u.error||'ตรวจหาเวอร์ชันใหม่ไม่ได้')}`:st==='current'?`${cur} · เป็นเวอร์ชันล่าสุดแล้ว`:cur}
+async function updGet(path,post){try{const r=await fetch(path,post?{method:'POST',headers:{'X-Gallery':'1'}}:{cache:'no-store'});return await r.json()}catch(_){return null}}
+async function updInit(){const u=await updGet('/api/update');if(!u)return;updShow(u);
+  if(u.updated_from)toast(`อัปเดตเป็นเวอร์ชัน ${u.current} แล้ว`);
+  if(u.state==='available')toast(`มีเวอร์ชันใหม่ ${u.latest} กด "อัปเดตเดี๋ยวนี้" ที่แถบด้านข้าง`);
+  setInterval(async()=>{const v=await updGet('/api/update');if(v&&v.state!==UPDS.state){updShow(v);if(v.state==='available')toast(`มีเวอร์ชันใหม่ ${v.latest}`)}},30*60*1000)}
+$('updAuto').onchange=async()=>{const v=await updGet('/api/update/auto?on='+($('updAuto').checked?1:0),true);if(v)toast(v.auto?'เปิดอัปเดตอัตโนมัติ':'ปิดอัปเดตอัตโนมัติ')};
+$('updCheck').onclick=async()=>{$('updTxt').textContent='กำลังตรวจ…';const v=await updGet('/api/update/check',true);if(v)updShow({...UPDS,...v})};
+$('updNow').onclick=async()=>{const from=UPDS.current;updShow({...UPDS,state:'downloading'});const v=await updGet('/api/update/install',true);
+  if(!v||v.state==='error'){updShow({...UPDS,...(v||{state:'error',error:'อัปเดตไม่สำเร็จ'})});return}
+  if(v.state!=='restart'){updShow({...UPDS,...v});return}
+  updShow({...UPDS,...v});for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,1000));try{const p=await (await fetch('/api/ping',{cache:'no-store'})).json();if(p.appVersion&&p.appVersion!==from){location.reload();return}}catch(_){}}
+  $('updTxt').textContent='อัปเดตแล้ว ปิดหน้าต่างโปรแกรมแล้วเปิด Gallery.bat ใหม่'};
+async function boot(){
+  syncSliders();let caps=null;
+  if(/^https?:$/.test(location.protocol)){try{const r=await fetch('/api/ping',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.app==='image-gallery')caps=j}}catch(_){}}
+  if(caps){
+    src=localSource(caps);const pr=await src.loadPrefs();G.prefs={pinned:[],recent:[],...pr};
+    try{G.places=await (await fetch('/api/places')).json()}catch(_){G.places=[]}
+    const qp=new URLSearchParams(location.search).get('path');
+    const first=qp!=null?qp:(G.prefs.last!=null?G.prefs.last:((G.places[0]||{}).path||''));
+    if(!await go(first))await go('');
+    trapBack();updInit();
+  }else{
+    $('pick').hidden=false;$('path').placeholder='พิมพ์ชื่อโฟลเดอร์ย่อยในโฟลเดอร์ที่เปิดไว้ แล้วกด Enter';
+    await loadSamples().catch(()=>{src=browserSource([], 'โฟลเดอร์ที่เปิด');go('')});
+  }
+}
+boot();
+}
+</script>
