@@ -104,7 +104,11 @@ def list_dir(raw):
                 if hidden(e):
                     continue
                 if e.is_dir():
-                    dirs.append({'name': e.name, 'path': e.path})
+                    try:
+                        mt = int(e.stat().st_mtime)
+                    except OSError:
+                        mt = 0
+                    dirs.append({'name': e.name, 'path': e.path, 'mtime': mt})
                 elif is_img(e.name):
                     st = e.stat()
                     imgs.append({'name': e.name, 'path': e.path, 'size': st.st_size, 'mtime': int(st.st_mtime)})

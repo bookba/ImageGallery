@@ -456,13 +456,14 @@ function browserSource(entries,label){
   }
   const find=p=>{let n=root;for(const k of String(p).split(/[\\/]/).filter(Boolean)){n=n.dirs.get(k);if(!n)return null}return n};
   const first=n=>n.files.slice().sort((a,b)=>coll.compare(a.name,b.name))[0]||[...n.dirs.values()].map(first).find(Boolean)||null;
+  const newest=n=>{if(n.nt==null){let t=0;for(const f of n.files)if(f.lastModified>t)t=f.lastModified;t=Math.floor(t/1000);for(const x of n.dirs.values())t=Math.max(t,newest(x));n.nt=t}return n.nt};
   const urls=new Map();let count=0;(function c(n){count+=n.files.length;n.dirs.forEach(c)})(root);
   return {mode:'browser',root,count,start:(root.dirs.size===1&&!root.files.length)?[...root.dirs.values()][0].path:'',
     async list(path){
       const n=find(path);if(!n)throw new Error('ไม่พบโฟลเดอร์ “'+path+'” ในรูปที่เปิดไว้');
       const crumbs=[{name:root.name,path:''}];let acc='';for(const k of n.path.split('/').filter(Boolean)){acc=acc?acc+'/'+k:k;crumbs.push({name:k,path:acc})}
       return {path:n.path,parent:n.path?n.path.split('/').slice(0,-1).join('/'):null,crumbs,
-        dirs:[...n.dirs.values()].map(d=>({name:d.name,path:d.path})),
+        dirs:[...n.dirs.values()].map(d=>({name:d.name,path:d.path,mtime:newest(d)})),
         images:n.files.map(f=>({name:f.name,path:(n.path?n.path+'/':'')+f.name,size:f.size,mtime:Math.floor(f.lastModified/1000),file:f}))};
     },
     img(it){let u=urls.get(it.path);if(!u){u=URL.createObjectURL(it.file);urls.set(it.path,u)}return u},
@@ -532,8 +533,11 @@ async function go(path,{push=true}={}){
 function render(){
   const d=G.data;if(!d)return;
   const q=$('q').value.trim().toLowerCase(),m=q?(x=>x.name.toLowerCase().includes(q)):()=>true;
-  const cmp={na:(a,b)=>coll.compare(a.name,b.name),nd:(a,b)=>coll.compare(b.name,a.name),tn:(a,b)=>b.mtime-a.mtime||coll.compare(a.name,b.name),to:(a,b)=>a.mtime-b.mtime||coll.compare(a.name,b.name),sz:(a,b)=>b.size-a.size}[$('sort').value];
-  G.dirs=d.dirs.filter(m);if(d.path||src.mode==='browser')G.dirs.sort((a,b)=>coll.compare(a.name,b.name));
+  const nm=(a,b)=>coll.compare(a.name,b.name),mt=x=>x.mtime||0,sm=x=>x.size||0;
+  const cmp={na:nm,nd:(a,b)=>nm(b,a),tn:(a,b)=>mt(b)-mt(a)||nm(a,b),to:(a,b)=>mt(a)-mt(b)||nm(a,b),sz:(a,b)=>sm(b)-sm(a)||nm(a,b)}[$('sort').value]||nm;
+  // folders follow the chosen order too (size has no meaning for a folder, so it falls back to name)
+  const dcmp=$('sort').value==='sz'?nm:cmp;
+  G.dirs=d.dirs.filter(m);if(d.path||src.mode==='browser')G.dirs.sort(dcmp);
   G.items=d.images.filter(m).sort(cmp);
   gio.disconnect();tq.length=0;
   let h='';
